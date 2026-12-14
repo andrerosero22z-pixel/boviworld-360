@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+.vercel/
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+
+
+# Local build credentials, editor metadata, and unused prototypes
+.env
+.env.*
+.github/modernize/
+components/Holstein.tsx
+components/anatomyPlates.ts
+public/media/anatomia-2d/
+public/media/cow.glb
+public/media/holstein-estatica.glb
+public/media/holstein-adulta.glb
+public/media/holstein-perfil.glb
+public/media/holstein-union.glb

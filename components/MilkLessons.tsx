@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import MilkChart from "./MilkChart";
 import {
   calendarDate, daysUntilCalving, dryOffDay, eventTypes,
-  formatValue, type MilkEvent, type Scenario,
+  formatValue, milkKilogramsToLiters, milkLitersToKilograms, type MilkEvent, type Scenario,
 } from "./milkModel";
 
 const estrousPhases = [
@@ -134,7 +134,7 @@ export function EventLog({ scenario, records, selectDay, onAdd, onRemove }: {
     if (!eventTypes.includes(type) || !Number.isInteger(day) || day < -21 || day > daysUntilCalving(scenario) + 21) return;
     onAdd({
       id: crypto.randomUUID(), scenario: scenario.id, day, type,
-      note: String(fields.get("note")).trim(), measuredMilk: measured ? Number(measured) : null,
+      note: String(fields.get("note")).trim(), measuredMilk: measured ? milkLitersToKilograms(Number(measured)) : null,
     });
     selectDay(day);
     form.reset();
@@ -145,13 +145,13 @@ export function EventLog({ scenario, records, selectDay, onAdd, onRemove }: {
     <form className="milk-event-form" onSubmit={submit}>
       <label>Día desde el parto<input name="day" type="number" min={-21} max={daysUntilCalving(scenario) + 21} defaultValue={90} required/></label>
       <label>Tipo de acontecimiento<select name="type">{eventTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-      <label>Leche observada (kg/día)<input name="measured" type="number" min={0} max={150} step=".1" placeholder="Opcional"/></label>
+      <label>Leche observada (L/día)<input name="measured" type="number" min={0} max={150} step=".1" placeholder="Opcional"/></label>
       <label className="milk-event-note">Observación<input name="note" maxLength={180} placeholder="Describe lo observado"/></label>
       <button className="milk-action" type="submit"><Plus size={16}/>Agregar al registro</button>
     </form>
     {records.length ? <ul className="milk-event-list">{[...records].sort((a,b) => a.day - b.day).map(item => <li key={item.id}>
       <button type="button" onClick={() => selectDay(item.day)}><strong>Día {item.day} · {item.type}</strong>
-        <small>{calendarDate(scenario.calving, item.day)}{item.measuredMilk === null ? "" : " · " + formatValue(item.measuredMilk, 1) + " kg/día"}</small>
+        <small>{calendarDate(scenario.calving, item.day)}{item.measuredMilk === null ? "" : " · " + formatValue(milkKilogramsToLiters(item.measuredMilk), 1) + " L/día"}</small>
         {item.note && <span>{item.note}</span>}</button>
       <button type="button" className="milk-icon" aria-label={"Quitar registro del día " + item.day + " (" + item.type + ")"} onClick={() => onRemove(item.id)}><Trash2 size={16}/></button>
     </li>)}</ul> : <p className="milk-empty">Todavía no hay acontecimientos registrados en este escenario.</p>}

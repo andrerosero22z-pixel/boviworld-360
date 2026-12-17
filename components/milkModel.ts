@@ -1,6 +1,6 @@
 export const metrics = {
-  milk: { name: "Leche diaria", unit: "kg/día", color: "#14634c", decimals: 1 },
-  total: { name: "Leche acumulada", unit: "kg", color: "#14634c", decimals: 0 },
+  milk: { name: "Leche diaria", unit: "L/día", color: "#14634c", decimals: 1 },
+  total: { name: "Leche acumulada", unit: "L", color: "#14634c", decimals: 0 },
   intake: { name: "Consumo de materia seca", unit: "kg MS/día", color: "#246a9b", decimals: 1 },
   weight: { name: "Peso corporal", unit: "kg", color: "#906922", decimals: 0 },
   condition: { name: "Condición corporal", unit: "puntos (1–5)", color: "#86589b", decimals: 2 },
@@ -74,6 +74,10 @@ export function initialScenarios(): Scenario[] {
 }
 
 export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const milkDensity = 1.03;
+export const milkKilogramsToLiters = (kilograms: number) => kilograms / milkDensity;
+export const milkLitersToKilograms = (liters: number) => liters * milkDensity;
+
 export const formatValue = (value: number, digits = 0) =>
   value.toLocaleString("es-EC", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 export const daysUntilCalving = (scenario: Scenario) => scenario.conception + 280;
@@ -164,4 +168,5 @@ export function phaseName(day: number, scenario: Scenario) {
 }
 
 export const eventTypes = ["Cambio de alimentación", "Estrés térmico", "Cambio de ordeño", "Celo observado", "Inseminación", "Gestación confirmada", "Enfermedad", "Tratamiento registrado", "Secado", "Parto", "Otra observación"] as const;
+// Observed milk is stored in kilograms per day, including records created before volume display.
 export type MilkEvent = { id: string; scenario: string; day: number; type: typeof eventTypes[number]; note: string; measuredMilk: number | null };

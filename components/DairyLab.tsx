@@ -9,7 +9,7 @@ import MilkChart, { type Band, type ChartKind, type Marker, type Series } from "
 import { DryLessons, EventLog, ReferenceData, ReproductionLessons } from "./MilkLessons";
 import {
   calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
-  ingredients, initialScenarios, metrics, phaseName, rationProfile, simulate,
+  ingredients, initialScenarios, metrics, milkKilogramsToLiters, phaseName, rationProfile, simulate,
   type Day, type Metric, type MilkEvent, type Scenario,
 } from "./milkModel";
 
@@ -91,7 +91,15 @@ function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (v
 }
 
 function metricSeries(points: Day[], fields: Metric[], boundaries?: readonly number[]): Series[] {
-  return fields.map(key => ({ name: metrics[key].name, color: metrics[key].color, points: points.map(row => ({ x: row.day, y: row[key] })), stepDays: boundaries }));
+  return fields.map(key => {
+    const asVolume = key === "milk" || key === "total";
+    return {
+      name: metrics[key].name,
+      color: metrics[key].color,
+      points: points.map(row => ({ x: row.day, y: asVolume ? milkKilogramsToLiters(row[key]) : row[key] })),
+      stepDays: boundaries,
+    };
+  });
 }
 
 function pointAt(rows: Day[], day: number) {
@@ -193,7 +201,7 @@ export default function DairyLab() {
   const observed = eventRecords.filter(item => item.measuredMilk !== null);
   const observedSeries: Series[] = observed.length ? [{
     name: "Leche observada", color: "#9a5028", mark: true,
-    points: observed.map(item => ({ x: item.day, y: item.measuredMilk ?? 0 })),
+    points: observed.map(item => ({ x: item.day, y: milkKilogramsToLiters(item.measuredMilk ?? 0) })),
   }] : [];
   const timeProps = { xLabel: "Día desde el parto", domain, markers, bands, selected: currentDay, onSelect: setDay };
 
@@ -237,9 +245,9 @@ export default function DairyLab() {
     case "overview":
       panel = <>
         <div className="milk-kpis milk-wide" aria-label="Indicadores del ciclo">
-          <div><small>Leche en el día {currentDay}</small><strong>{formatValue(current.milk, 1)} <span>kg/día</span></strong></div>
-          <div><small>Pico simulado</small><strong>{formatValue(peak.milk, 1)} <span>kg/día</span></strong><small>Día {peak.day}</small></div>
-          <div><small>Leche del primer ciclo</small><strong>{formatValue(total)} <span>kg</span></strong></div>
+          <div><small>Leche en el día {currentDay}</small><strong>{formatValue(milkKilogramsToLiters(current.milk), 1)} <span>{metrics.milk.unit}</span></strong></div>
+          <div><small>Pico simulado</small><strong>{formatValue(milkKilogramsToLiters(peak.milk), 1)} <span>{metrics.milk.unit}</span></strong><small>Día {peak.day}</small></div>
+          <div><small>Leche del primer ciclo</small><strong>{formatValue(milkKilogramsToLiters(total))} <span>{metrics.total.unit}</span></strong></div>
           <div><small>Lactancia / período seco</small><strong>{dry} / {scenario.dryDays} <span>días</span></strong></div>
         </div>
         {temporalTools()}
@@ -261,13 +269,13 @@ export default function DairyLab() {
         {temporalTools()}
         <div className="milk-wide milk-switches" aria-label="Agrupación de leche">{[[1,"Diaria"],[7,"Semanal"],[30,"Cada 30 días"]].map(([value,label]) =>
           <button key={value} type="button" aria-pressed={value === grouping} onClick={() => setGrouping(Number(value))}>{label}</button>)}</div>
-        <MilkChart title={grouping === 1 ? "Producción diaria" : "Promedio de leche por intervalo"} unit="kg/día" {...timeProps} wide
+        <MilkChart title={grouping === 1 ? "Producción diaria" : "Promedio de leche por intervalo"} unit={metrics.milk.unit} {...timeProps} wide
           series={[...metricSeries(grouped, ["milk"], grouping === 1 ? lactationBoundaries : undefined), ...(grouping === 1 ? observedSeries : [])]}
           note="La altura y el momento del pico pueden modificarse de forma independiente. La persistencia describe cuánto rendimiento conserva la vaca después del pico."/>
         {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area" })}
         <article className="milk-card milk-lesson">
           <h3>Referencia de 305 días</h3><p className="milk-big-value">{formatValue(pointAt(results, 304).total)} <span>kg</span></p>
-          <p>Suma simulada de los primeros 305 días, con producción cero desde el secado si ocurre antes.</p>
+          <p>Masa de leche simulada durante los primeros 305 días. Para expresar la producción en litros, se usa una densidad aproximada de 1,03 kg/L.</p>
         </article>
         <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"], lactationBoundaries)}
           note="Estimación por la cantidad de leche en kg y porcentajes de ejemplo del escenario. La composición de una muestra individual varía durante la lactancia."/>

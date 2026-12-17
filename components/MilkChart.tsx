@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Download, Maximize2, X } from "lucide-react";
 import { formatValue } from "./milkModel";
 
 export type Point = { x: number; y: number };
-export type Series = { name: string; color: string; points: Point[]; mark?: boolean; stepDays?: readonly number[] };
+export type Series = { name: string; color: string; points: Point[]; mark?: boolean; smooth?: boolean; stepDays?: readonly number[] };
 export type ChartKind = "line" | "area" | "bars" | "scatter";
 export type Band = { start: number; end: number; color: string; label: string };
 export type Marker = { x: number; label: string };
@@ -23,6 +23,7 @@ type ChartProps = {
   selected?: number;
   onSelect?: (x: number) => void;
   wide?: boolean;
+  controls?: ReactNode;
 };
 
 function usePlotSize() {
@@ -74,6 +75,26 @@ function axis(bounds: Domain, intervals: number) {
 function plotPoints(points: Point[], steps: readonly number[] = []) {
   return points.flatMap((point, i) => i > 0 && steps.includes(point.x)
     ? [{ x: point.x, y: points[i - 1].y }, point] : [point]);
+}
+
+function smoothPath(points: Point[], x: (value: number) => number, y: (value: number) => number) {
+  const slopes = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
+  // Keep the interpolation inside the range of neighboring samples.
+  const tangents = points.map((_, index) => {
+    const before = slopes[index - 1], after = slopes[index];
+    if (before === undefined) return after ?? 0;
+    if (after === undefined) return before;
+    return before * after <= 0 ? 0 : 2 * before * after / (before + after);
+  });
+  let path = "M " + x(points[0].x) + " " + y(points[0].y);
+  points.slice(1).forEach((point, index) => {
+    const previous = points[index];
+    const third = (point.x - previous.x) / 3;
+    path += " C " + x(previous.x + third) + " " + y(previous.y + tangents[index] * third)
+      + " " + x(point.x - third) + " " + y(point.y - tangents[index + 1] * third)
+      + " " + x(point.x) + " " + y(point.y);
+  });
+  return path;
 }
 
 const tickLabel = (n: number) => formatValue(n, Number.isInteger(n) ? 0 : Number.isInteger(n * 10) ? 1 : 2);
@@ -220,6 +241,14 @@ export default function MilkChart(props: ChartProps) {
             if (kind === "scatter" || item.mark) return <g key={item.name}>{item.points.map((p, i) => <circle
               key={i} cx={x(p.x)} cy={y(p.y)} r={item.mark ? 4.7 : 3.1} fill={item.color}
             ><title>{item.name + " · " + formatValue(p.y, 2) + " " + unit}</title></circle>)}</g>;
+            if (item.smooth) {
+              const path = smoothPath(item.points, x, y);
+              return <g key={item.name}>
+                {kind === "area" && <path d={path + " L " + x(last.x) + " " + baseline + " H " + x(first.x) + " Z"}
+                  fill={item.color} fillOpacity=".13"/>}
+                <path d={path} fill="none" stroke={item.color} strokeWidth={copy ? 3.2 : 2.8} strokeLinecap="round"/>
+              </g>;
+            }
             const xy = plotPoints(item.points, item.stepDays).map(p => x(p.x) + "," + y(p.y)).join(" ");
             return <g key={item.name}>
               {kind === "area" && <polygon points={x(first.x) + "," + baseline + " " + xy + " " + x(last.x) + "," + baseline} fill={item.color} fillOpacity=".12"/>}
@@ -279,6 +308,7 @@ export default function MilkChart(props: ChartProps) {
 
   function chartBody(copy: boolean) {
     return <>
+      {props.controls}
       <div className="milk-chart-key">
         <div className="milk-legend" aria-label="Series de la gráfica">{series.map(item => {
           const symbol = <i className={item.mark ? "milk-series-point" : undefined} style={{ background: item.color }}/>;

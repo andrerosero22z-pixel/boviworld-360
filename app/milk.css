@@ -267,6 +267,7 @@
 .milk-chart.milk-wide { --milk-plot-height: clamp(320px, 33vw, 470px); }
 .milk-chart-head { align-items: center; margin-bottom: 9px; }
 .milk-chart-head h3 { font-size: clamp(1.12rem, 1.4vw, 1.45rem); }
+.milk-hormone-switches { gap: 7px; margin-bottom: 5px; }
 .milk-chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 18px; min-height: 31px; }
 .milk-legend, .milk-band-key { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .milk-legend button, .milk-legend span, .milk-band-key span {

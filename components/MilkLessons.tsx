@@ -36,16 +36,32 @@ const reproductiveTiming = {
   ],
 } as const;
 
-function hormoneCurve(name: string, color: string, anchors: number[]) {
-  return { name, color, points: anchors.map((y, i) => ({ x: i, y })) };
+function hormoneCurve(name: string, color: string, anchors: number[], note: string) {
+  return { name, color, smooth: true, points: anchors.map((y, i) => ({ x: i, y })), note };
 }
 
 const hormones = [
-  hormoneCurve("Progesterona", "#7a4b8d", [5,6,12,24,40,60,72,82,88,92,94,94,92,91,88,84,75,54,30,12,6,5]),
-  hormoneCurve("Estradiol", "#a65b27", [93,52,21,12,11,16,28,31,21,14,13,19,25,24,16,13,19,34,51,67,85,93]),
-  hormoneCurve("LH", "#176851", [100,19,8,8,8,10,9,9,8,9,10,9,9,8,9,8,9,9,10,15,36,100]),
-  hormoneCurve("FSH", "#236695", [42,54,48,35,24,17,24,40,53,47,34,20,19,32,52,43,28,19,22,26,34,42]),
+  hormoneCurve("Progesterona", "#7a4b8d", [5,6,12,24,40,60,72,82,88,92,94,94,92,91,88,84,75,54,30,12,6,5],
+    "El nivel sube después de la ovulación a medida que se desarrolla el cuerpo lúteo y cae antes del siguiente celo."),
+  hormoneCurve("Estradiol", "#a65b27", [93,52,21,12,11,16,28,31,21,14,13,19,25,24,16,13,19,34,51,67,85,93],
+    "El folículo produce estradiol. Su aumento cerca del celo está asociado con la aparición de los signos de celo."),
+  hormoneCurve("LH", "#176851", [100,19,8,8,8,10,9,9,8,9,10,9,9,8,9,8,9,9,10,15,36,100],
+    "La hormona luteinizante presenta un pico breve antes de la ovulación."),
+  hormoneCurve("FSH", "#236695", [42,54,48,35,24,17,24,40,53,47,34,20,19,32,52,43,28,19,22,26,34,42],
+    "La hormona foliculoestimulante presenta varias subidas a lo largo del ciclo, ligadas a las ondas de crecimiento folicular."),
 ];
+
+function HormoneChart() {
+  const [hormone, setHormone] = useState(hormones[0]);
+  const [day, setDay] = useState(10);
+  return <MilkChart title={hormone.name + " durante el ciclo estral"} xLabel="Día del ciclo" unit="Escala relativa"
+    series={[hormone]} kind="area" domain={[0, 21]} yDomain={[0, 100]} wide selected={day} onSelect={setDay}
+    controls={<div className="milk-switches milk-hormone-switches" role="group" aria-label="Hormona del ciclo estral">
+      {hormones.map(item => <button key={item.name} type="button" aria-pressed={item === hormone}
+        onClick={() => setHormone(item)}>{item.name}</button>)}
+    </div>}
+    note={"Curva esquemática. " + hormone.note}/>;
+}
 
 export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
   const [hour, setHour] = useState(8);
@@ -69,8 +85,7 @@ export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
       </div>
       <div className="milk-detail"><strong>{hour >= 28 && hour <= 30 ? "Ovulación aproximada" : current.label}</strong><p>{current.text}</p></div>
     </article>
-    <MilkChart title="Hormonas del ciclo estral" xLabel="Día del ciclo" unit="Escala relativa" series={hormones} domain={[0,21]} yDomain={[0,100]} wide
-      note="Curvas esquemáticas. El estradiol sube cerca del celo, el pico de LH precede a la ovulación y la progesterona aumenta con el cuerpo lúteo. Las ondas de FSH acompañan el desarrollo folicular."/>
+    <HormoneChart/>
     <article className="milk-card milk-wide milk-lesson">
       <h3>Tiempos de referencia</h3>
       <div className="milk-switches" aria-label="Escala temporal">{(Object.keys(reproductiveTiming) as (keyof typeof reproductiveTiming)[]).map(item =>

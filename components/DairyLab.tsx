@@ -154,7 +154,6 @@ export default function DairyLab() {
     setLabExpanded(true);
     if (document.fullscreenEnabled && panel.requestFullscreen) void panel.requestFullscreen().catch(() => {});
   }
-  const [grouping, setGrouping] = useState(1);
 
   useEffect(() => {
     try {
@@ -260,18 +259,11 @@ export default function DairyLab() {
       </>;
       break;
     case "production": {
-      const grouped = grouping === 1 ? results : results.filter(row => row.day >= 0 && row.day < dry && row.day % grouping === 0)
-        .map(row => {
-          const rows = results.slice(row.day - firstDay, Math.min(row.day + grouping, dry) - firstDay);
-          return { ...row, milk: rows.reduce((sum, point) => sum + point.milk, 0) / rows.length };
-        });
       panel = <>
         {temporalTools()}
-        <div className="milk-wide milk-switches" aria-label="Agrupación de leche">{[[1,"Diaria"],[7,"Semanal"],[30,"Cada 30 días"]].map(([value,label]) =>
-          <button key={value} type="button" aria-pressed={value === grouping} onClick={() => setGrouping(Number(value))}>{label}</button>)}</div>
-        <MilkChart title={grouping === 1 ? "Producción diaria" : "Promedio de leche por intervalo"} unit={metrics.milk.unit} {...timeProps} wide
-          series={[...metricSeries(grouped, ["milk"], grouping === 1 ? lactationBoundaries : undefined), ...(grouping === 1 ? observedSeries : [])]}
-          note="La altura y el momento del pico pueden modificarse de forma independiente. La persistencia describe cuánto rendimiento conserva la vaca después del pico."/>
+        <MilkChart title="Producción diaria" unit={metrics.milk.unit} {...timeProps} wide
+          series={[...metricSeries(results, ["milk"], lactationBoundaries), ...observedSeries]}
+          note="El pico indica cuándo se obtiene el mayor volumen diario. La persistencia describe cuánto se mantiene el rendimiento después del pico."/>
         {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area", wide: true })}
         <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"], lactationBoundaries)}
           note="Estimación por la cantidad de leche en kg y porcentajes de ejemplo del escenario. La composición de una muestra individual varía durante la lactancia."/>

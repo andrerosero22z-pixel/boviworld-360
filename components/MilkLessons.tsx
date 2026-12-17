@@ -23,6 +23,24 @@ const reproductiveTiming = {
   ],
 } as const;
 
+type Timing = readonly [process: string, value: string, explanation: string];
+
+function TimingCards({ items }: { items: readonly Timing[] }) {
+  return <dl className="milk-reference-grid">
+    {items.map(([process, value, explanation]) => <div className="milk-reference-item" key={process}>
+      <dt>{process}</dt>
+      <dd><strong>{value}</strong><p>{explanation}</p></dd>
+    </div>)}
+  </dl>;
+}
+
+const timingLabels = {
+  Horas: "Horas · Celo",
+  Días: "Días · Reproducción",
+  Semanas: "Semanas · Lactancia",
+  Meses: "Meses · Ciclo anual",
+} as const;
+
 function hormoneCurve(name: string, color: string, anchors: number[], note: string) {
   return { name, color, smooth: true, points: anchors.map((y, i) => ({ x: i, y })), note };
 }
@@ -73,11 +91,18 @@ export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
     </article>
     <HormoneChart/>
     <article className="milk-card milk-wide milk-lesson">
-      <h3>Tiempos de referencia</h3>
-      <div className="milk-switches" aria-label="Escala temporal">{(Object.keys(reproductiveTiming) as (keyof typeof reproductiveTiming)[]).map(item =>
-        <button key={item} type="button" aria-pressed={item === scale} onClick={() => setScale(item)}>{item}</button>)}</div>
-      <dl className="milk-time-table">{reproductiveTiming[scale].map(([title, value, note]) =>
-        <div key={title}><dt>{title}<strong>{value}</strong></dt><dd>{note}</dd></div>)}</dl>
+      <div className="milk-illustrated-heading">
+        <div>
+          <h3>Tiempos de referencia</h3>
+          <p>Consulta cuánto duran las etapas del celo, la gestación y la lactancia.</p>
+        </div>
+        <img className="milk-sketch" src="/media/cow-balloons.webp" width={76} height={76} alt="" loading="lazy"/>
+      </div>
+      <div className="milk-switches" role="group" aria-label="Escala temporal">
+        {(Object.keys(timingLabels) as (keyof typeof timingLabels)[]).map(item =>
+          <button key={item} type="button" aria-pressed={item === scale} onClick={() => setScale(item)}>{timingLabels[item]}</button>)}
+      </div>
+      <TimingCards items={reproductiveTiming[scale]}/>
       <div className="milk-detail"><strong>Calendario del escenario</strong>
         <p>Parto {calendarDate(scenario.calving, 0)} · Concepción simulada {calendarDate(scenario.calving, scenario.conception)} · Siguiente parto estimado {calendarDate(scenario.calving, daysUntilCalving(scenario))}.</p>
       </div>
@@ -109,8 +134,13 @@ export function DryLessons({ scenario, onChange }: { scenario: Scenario; onChang
       </li>
     </ol>
     <div className="milk-dry-planner">
-      <h4>Prueba con otro período seco</h4>
-      <p>Si aumentas los días sin ordeño, el secado empieza antes. La fecha estimada del siguiente parto sigue fija en este ejercicio.</p>
+      <div className="milk-illustrated-heading">
+        <div>
+          <h4>Prueba con otro período seco</h4>
+          <p>Al aumentar los días sin ordeño, el secado empieza antes. El parto estimado sigue en la misma fecha. Este ajuste solo se aplica en Secado.</p>
+        </div>
+        <img className="milk-sketch milk-sketch-rest" src="/media/cow-rest.webp" width={114} height={58} alt="" loading="lazy"/>
+      </div>
       <label className="milk-slider"><span>Días sin ordeño <strong>{scenario.dryDays} días</strong></span>
         <input type="range" min={30} max={90} step={5} value={scenario.dryDays} onChange={e => onChange(Number(e.target.value))}/>
       </label>
@@ -119,22 +149,35 @@ export function DryLessons({ scenario, onChange }: { scenario: Scenario; onChang
   </article>;
 }
 
+const lactationReference = [
+  ["Lactancia", "305 días", "Período de referencia para registrar la producción de leche."],
+  ["Pico de producción", "4–10 semanas después del parto", "Momento de mayor producción diaria de leche."],
+  ["Persistencia", "Descenso mensual de referencia del 7–10 %", "Indica cuánto se mantiene la producción después del pico."],
+  ["Período seco", "60 días en el ejemplo", "Intervalo entre el cese del ordeño y el siguiente parto."],
+] as const;
+
+const reproductionReference = [
+  ["Ciclo estral", "21 días de referencia", "Intervalo aproximado entre dos celos consecutivos."],
+  ["Celo de pie", "18 horas en el ejemplo", "Fase en la que la vaca permanece quieta y acepta la monta."],
+  ["Ovulación", "Unas 10–12 horas después del celo", "Momento aproximado de liberación del óvulo."],
+] as const;
+
 export function ReferenceData() {
-  return <article className="milk-card milk-wide milk-lesson">
-    <h3>Tiempos del ciclo lechero</h3>
-    <div className="milk-table-wrap">
-      <table className="milk-table">
-        <thead><tr><th>Proceso</th><th>Tiempo de referencia</th><th>Qué representa</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Lactancia</th><td>305 días</td><td>Período de referencia para registrar la producción de leche.</td></tr>
-          <tr><th scope="row">Pico de producción</th><td>4–10 semanas después del parto</td><td>Momento de mayor producción diaria de leche.</td></tr>
-          <tr><th scope="row">Persistencia</th><td>Descenso mensual de referencia del 7–10 %</td><td>Indica cuánto se mantiene la producción después del pico.</td></tr>
-          <tr><th scope="row">Período seco</th><td>60 días en el ejemplo</td><td>Intervalo entre el cese del ordeño y el siguiente parto.</td></tr>
-          <tr><th scope="row">Ciclo estral</th><td>21 días de referencia</td><td>Intervalo aproximado entre dos celos consecutivos.</td></tr>
-          <tr><th scope="row">Celo de pie</th><td>18 horas en el ejemplo</td><td>Fase en la que la vaca permanece quieta y acepta la monta.</td></tr>
-          <tr><th scope="row">Ovulación</th><td>Unas 10–12 horas después del celo</td><td>Momento aproximado de liberación del óvulo.</td></tr>
-        </tbody>
-      </table>
+  return <article className="milk-card milk-wide milk-lesson milk-learning">
+    <div className="milk-illustrated-heading">
+      <div>
+        <h3>Tiempos del ciclo lechero</h3>
+        <p>Consulta las duraciones de referencia de la producción y la reproducción.</p>
+      </div>
+      <img className="milk-sketch milk-sketch-portrait" src="/media/cow-portrait.webp" width={88} height={88} alt="" loading="lazy"/>
     </div>
+    <section className="milk-reference-section" aria-labelledby="lactation-reference">
+      <h4 id="lactation-reference">Lactancia y secado</h4>
+      <TimingCards items={lactationReference}/>
+    </section>
+    <section className="milk-reference-section" aria-labelledby="reproduction-reference">
+      <h4 id="reproduction-reference">Reproducción</h4>
+      <TimingCards items={reproductionReference}/>
+    </section>
   </article>;
 }

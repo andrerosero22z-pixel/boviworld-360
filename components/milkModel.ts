@@ -40,10 +40,7 @@ export type Scenario = {
   initialCondition: number;
   conception: number;
   dryDays: number;
-  changeDay: number;
-  response: number;
   ration: Ration;
-  changedRation: Ration;
 };
 
 const breedExamples: Record<BreedName, { peak: number; initialWeight: number; fat: number; protein: number }> = {
@@ -53,12 +50,13 @@ const breedExamples: Record<BreedName, { peak: number; initialWeight: number; fa
   "Cruzada / otra": { peak: 32, initialWeight: 560, fat: 4, protein: 3.3 },
 };
 
+export const referenceCycle = { conception: 85, dryDays: 60 } as const;
+
 const base: Scenario = {
   id: "A", name: "Ración base", breed: "Holstein", parity: 2, calving: "2026-01-01", peak: 42,
   peakDay: 53, decline: 8, initialWeight: 650, initialCondition: 3.25,
-  conception: 85, dryDays: 60, changeDay: 0, response: 0,
+  ...referenceCycle,
   ration: { pasture: 18, silage: 34.5, hay: 3, corn: 7, soy: 2 },
-  changedRation: { pasture: 18, silage: 34.5, hay: 3, corn: 7, soy: 2 },
 };
 
 export function initialScenarios(): Scenario[] {
@@ -106,8 +104,7 @@ export function simulate(scenario: Scenario): Day[] {
   const declineFrom = peak + 65;
   const c = -Math.log(1 - scenario.decline / 100) / (30 - peak * Math.log((declineFrom + 30) / declineFrom));
   const b = c * peak; // Wood (1967), https://doi.org/10.1038/216164a0
-  const before = rationProfile(scenario.ration);
-  const after = rationProfile(scenario.changedRation);
+  const feed = rationProfile(scenario.ration);
   const composition = breedExamples[scenario.breed];
   let total = 0;
   let costTotal = 0;
@@ -116,10 +113,7 @@ export function simulate(scenario: Scenario): Day[] {
     const dry = day < 0 || (day >= dryOff && day < nextCalving);
     const age = day >= nextCalving ? day - nextCalving : day;
     const t = Math.max(1, age);
-    const changed = scenario.changeDay > 0 && day >= scenario.changeDay;
-    const response = changed ? scenario.response / 100 * (1 - Math.exp(-(day - scenario.changeDay) / 14)) : 0;
-    const milk = dry ? 0 : scenario.peak * (t / peak) ** b * Math.exp(c * (peak - t)) * (1 + response);
-    const feed = changed ? after : before;
+    const milk = dry ? 0 : scenario.peak * (t / peak) ** b * Math.exp(c * (peak - t));
     const daysToCalving = day < 0 ? -day : nextCalving - day;
     const feedCapacity = dry
       ? .51 + .11 * clamp(daysToCalving / 21, 0, 1)

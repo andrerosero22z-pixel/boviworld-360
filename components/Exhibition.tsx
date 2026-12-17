@@ -21,7 +21,7 @@ function LinkSource({source}:{source:{url:string;name:string}}){return <a classN
 function Header({page}:{page:Page}){
   const [open,setOpen]=useState(false);
   return <header className="top"><div className="top-inner">
-    <a href="#inicio" className="wordmark" aria-label="BoviWorld, inicio"><span className="brand-icon wordmark-cow" aria-hidden="true">🐄</span>BoviWorld</a>
+    <a href="#inicio" className="wordmark" aria-label="BoviWorld, inicio"><img className="wordmark-cow" src="/media/cow-pixel.webp" width={39} height={29} alt=""/>BoviWorld</a>
     <nav aria-label="Navegación principal" className={open?"nav expanded":"nav"}>{nav.map(n=><a key={n.id} aria-current={page===n.id?"page":undefined} onClick={()=>setOpen(false)} href={"#"+n.id}>{n.label}</a>)}</nav>
     <div className="institutions"><img src="/media/epn.png" alt="Escuela Politécnica Nacional"/><i/><img src="/media/agroindustria.png" alt="Ingeniería Agroindustrial, Escuela Politécnica Nacional"/></div>
     <button className="hamburger" aria-label={open?"Cerrar menú":"Abrir menú"} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
@@ -33,7 +33,7 @@ function Home(){
     <section className="hero" aria-labelledby="title">
       <div className="hero-wrap"><div className="hero-copy">
         <div className="kicker light"><span/> Introducción a la producción animal</div>
-        <h1 id="title">BoviWorld <span className="hero-cow" aria-hidden="true">🐄</span></h1>
+        <h1 id="title">BoviWorld <img className="hero-cow" src="/media/cow-pixel.webp" width={80} height={58} alt=""/></h1>
         <p className="hero-lead">El universo de la vaca lechera.</p>
         <p className="hero-desc">Explora su anatomía en 3D, acompaña a una ternera desde su nacimiento y visita Producción lechera para entender la lactancia, la alimentación y el secado.</p>
         <div className="hero-actions"><a href="#anatomia" className="button primary"><Box size={18}/>Explorar en 3D<ArrowRight size={17}/></a><a href="#produccion" className="hero-secondary">Producción lechera <ArrowUpRight size={16}/></a></div>

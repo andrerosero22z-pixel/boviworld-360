@@ -8,7 +8,7 @@ import {
 import MilkChart, { csvField, saveFile, type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
 import { DryLessons, EventLog, MilkSource, OfficialRecords, ReproductionLessons } from "./MilkLessons";
 import {
-  breedExamples, calendarDate, clamp, classSections, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
+  breedExamples, calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
   ingredients, initialScenarios, metrics, milkSources, phaseName, rationProfile, simulate,
   type BreedName, type Day, type Metric, type MilkEvent, type Scenario,
 } from "./milkModel";
@@ -135,17 +135,6 @@ function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (v
     <MilkSource source={milkSources.feed}/>
     <a href="#anatomia/digestivo" className="milk-source">Explorar rumen y retículo en Anatomía<ArrowUpRight size={14}/></a>
   </article>;
-}
-
-function ClassReferences() {
-  return <details className="milk-card milk-references">
-    <summary>Diapositivas y método de simulación</summary>
-    <p>Material de clase «Producción lechera». Dos visualizaciones guían el recorrido: el horario del celo de la diapositiva 8 y el ciclo de leche, consumo y peso de la diapositiva 16.</p>
-    <ul>{classSections.map(([numbers, label]) => <li key={numbers}><strong>{numbers}</strong> · {label}</li>)}</ul>
-    <p>La forma de la curva de leche utiliza el modelo de Wood. Los controles ajustan su pico y la caída de una ventana de 30 días que comienza 65 días después del pico. El peso, la condición y la capacidad de consumo son perfiles ilustrativos. Los precios son supuestos del ejercicio.</p>
-    <p>Los días de gestación son una hipótesis fija. La demanda de energía incluye mantenimiento, leche y una aproximación a la gestación avanzada. La energía, proteína y fibra aportadas se calculan con composiciones de referencia. Los registros que introduzcas se muestran como observaciones y las estadísticas oficiales tienen su propia vista.</p>
-    <div className="milk-record-sources"><MilkSource source={milkSources.wood}/><MilkSource source={milkSources.peak}/><MilkSource source={milkSources.transition}/></div>
-  </details>;
 }
 
 function metricSeries(points: Day[], fields: Metric[]): Series[] {
@@ -438,7 +427,6 @@ export default function DairyLab() {
         {settings && <Settings scenario={scenario} onUpdate={update} duplicate={duplicate} canDuplicate={scenarios.length < 6}/>}
         <div className="milk-grid" key={view}>{panel}</div>
       </div>
-      <ClassReferences/>
     </div>
   </section>;
 }

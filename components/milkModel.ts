@@ -1,5 +1,4 @@
 export const milkSources = {
-  wood: { name: "P. D. P. Wood · Nature", url: "https://www.nature.com/articles/216164a0" },
   peak: { name: "Penn State Extension · Pico y persistencia", url: "https://extension.psu.edu/evaluating-milk-peak-and-persistency-using-dhia-data-part-2" },
   transition: { name: "University of Minnesota · Vaca en transición", url: "https://extension.umn.edu/agriculture/animals-and-livestock/dairy/transition-dairy-cows" },
   condition: { name: "Penn State Extension · Condición corporal", url: "https://extension.psu.edu/body-condition-in-transition-cows" },
@@ -132,7 +131,7 @@ export function simulate(scenario: Scenario): Day[] {
   const peak = scenario.peakDay;
   const declineFrom = peak + 65;
   const c = -Math.log(1 - scenario.decline / 100) / (30 - peak * Math.log((declineFrom + 30) / declineFrom));
-  const b = c * peak;
+  const b = c * peak; // Wood (1967), https://doi.org/10.1038/216164a0
   const before = rationProfile(scenario.ration);
   const after = rationProfile(scenario.changedRation);
   const composition = breedExamples[scenario.breed];
@@ -191,11 +190,3 @@ export function phaseName(day: number, scenario: Scenario) {
 
 export const eventTypes = ["Cambio de alimentación", "Estrés térmico", "Cambio de ordeño", "Celo observado", "Inseminación", "Gestación confirmada", "Enfermedad", "Tratamiento registrado", "Secado", "Parto", "Otra observación"] as const;
 export type MilkEvent = { id: string; scenario: string; day: number; type: typeof eventTypes[number]; note: string; measuredMilk: number | null };
-
-export const classSections = [
-  ["2–7", "Reproducción, ciclo estral y ovulación"],
-  ["8–14", "Línea horaria del celo y detección"],
-  ["15–18", "Ordeño, curva productiva, pico, persistencia y secado"],
-  ["19–20", "Variaciones diarias y registros productivos"],
-  ["21–24", "Alimentación, materia seca, rumen y retículo"],
-] as const;

@@ -183,13 +183,13 @@
 .milk-generator label, .milk-event-form label { display: grid; gap: 4px; font-size: .81rem; font-weight: 650; }
 .milk-settings-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.73fr); gap: 7px; margin: 9px 0; }
 .milk-settings-group { padding: 8px 0; border-top: 1px solid var(--milk-line); }
-.milk-settings-group summary, .milk-explain summary, .milk-references summary { font-weight: 700; font-size: .88rem; }
+.milk-settings-group summary, .milk-explain summary { font-weight: 700; font-size: .88rem; }
 .milk-settings-group p, .milk-settings > small { display: block; margin-top: 6px; color: var(--milk-muted); font-size: .75rem; }
 .milk-slider { display: grid; gap: 4px; margin: 12px 0; font-size: .82rem; }
 .milk-slider > span { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .milk-slider strong { white-space: nowrap; }
 .milk-lesson { padding: 17px; }
-.milk-lesson > p, .milk-references p { color: var(--milk-muted); margin: 8px 0; }
+.milk-lesson > p { color: var(--milk-muted); margin: 8px 0; }
 .milk-lesson .milk-switches { margin: 13px 0 9px; }
 .milk-source { display: inline-flex; align-items: center; gap: 4px; margin: 6px 13px 0 0; color: #23654d; font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; }
 .milk-table-wrap { overflow-x: auto; }
@@ -235,8 +235,6 @@
 .milk-event-list small, .milk-event-list span { display: block; overflow-wrap: anywhere; }
 .milk-empty { padding: 10px; color: var(--milk-muted); font-size: .84rem; }
 .milk-big-value { font-size: 1.8rem; font-weight: 750; color: #20392d !important; }
-.milk-references { padding: 13px 16px; margin-top: 15px; }
-.milk-references ul { display: grid; gap: 3px; padding-left: 19px; font-size: .87rem; }
 .paths .cards:has(.produccion) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 @media (max-width: 1150px) {
@@ -272,7 +270,7 @@
   .paths .cards:has(.produccion) { grid-template-columns: 1fr; }
 }
 @media print {
-  body:has(.milk-dialog[open]) :is(.top, footer, .milk-sidebar, .milk-header, .milk-toolbar, .milk-settings, .milk-references, .milk-chart-actions) { display: none !important; }
+  body:has(.milk-dialog[open]) :is(.top, footer, .milk-sidebar, .milk-header, .milk-toolbar, .milk-settings, .milk-chart-actions) { display: none !important; }
   body:has(.milk-dialog[open]) .milk-workspace { padding: 0; }
   body:has(.milk-dialog[open]) .milk-grid > :not(:has(.milk-dialog[open])),
   body:has(.milk-dialog[open]) .milk-chart:has(.milk-dialog[open]) > :not(.milk-dialog) { display: none; }

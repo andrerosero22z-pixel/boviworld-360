@@ -1,14 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import MilkChart from "./MilkChart";
 import {
-  breedRecords, calendarDate, daysUntilCalving, dryOffDay, ecuadorRecords, eventTypes,
-  formatValue, milkSources, type MilkEvent, type Scenario,
+  calendarDate, daysUntilCalving, dryOffDay, eventTypes,
+  formatValue, type MilkEvent, type Scenario,
 } from "./milkModel";
-
-export function MilkSource({ source }: { source: { name: string; url: string } }) {
-  return <a className="milk-source" href={source.url} target="_blank" rel="noreferrer">{source.name}<ArrowUpRight size={14}/></a>;
-}
 
 const estrousPhases = [
   { start: -10, end: 0, label: "Antes del celo", className: "before",
@@ -22,16 +18,16 @@ const estrousPhases = [
 const reproductiveTiming = {
   Horas: [
     ["Antes del celo", "6–10 horas antes", "Pueden aparecer señales de actividad y acercamiento."],
-    ["Celo de pie", "18 horas de referencia", "Merck reporta un rango de 6–24 horas para bovinos."],
+    ["Celo de pie", "18 horas de referencia", "En esta fase la vaca permanece quieta cuando otra la monta."],
     ["Ovulación", "10–12 h después del final", "Equivale a las horas 28–30 en el esquema de 18 horas de celo."],
   ],
   Días: [
     ["Ciclo estral", "21 días de referencia", "La duración, la expresión del celo y el momento de ovulación varían."],
-    ["Días abiertos", "Del parto a la concepción", "En el laboratorio se ajustan con el control Día de concepción."],
+    ["Días abiertos", "Del parto a la concepción", "El intervalo termina cuando comienza la gestación."],
     ["Gestación", "280 días en el ejercicio", "Es una duración de referencia para calcular el intervalo entre partos."],
   ],
   Semanas: [
-    ["Pico de leche", "4–10 semanas", "Rango descrito en el material de clase. La figura muestra un ejemplo cercano a 7–8 semanas."],
+    ["Pico de leche", "4–10 semanas", "En el ejemplo del ciclo productivo, el pico se sitúa cerca de las 7–8 semanas."],
     ["Transición", "3 semanas antes y después del parto", "Aumenta la demanda energética y se adapta el consumo."],
   ],
   Meses: [
@@ -57,7 +53,7 @@ export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
   const current = estrousPhases.find(phase => hour >= phase.start && hour < phase.end) ?? estrousPhases[2];
   return <>
     <article className="milk-card milk-wide milk-lesson">
-      <div className="milk-card-head"><div><span className="milk-kind">Diapositiva 8 · Esquema horario</span><h3>Línea temporal del celo bovino</h3></div></div>
+      <div className="milk-card-head"><h3>Línea temporal del celo bovino</h3></div>
       <p>La hora 0 representa el inicio del celo de pie. Recorre el cronograma para identificar qué signos se pueden observar antes y después.</p>
       <div className="milk-estrus">
         <div className="milk-estrus-track">
@@ -72,7 +68,6 @@ export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
         </label>
       </div>
       <div className="milk-detail"><strong>{hour >= 28 && hour <= 30 ? "Ovulación aproximada" : current.label}</strong><p>{current.text}</p></div>
-      <MilkSource source={milkSources.heat}/> <MilkSource source={milkSources.cycle}/>
     </article>
     <MilkChart title="Hormonas del ciclo estral" xLabel="Día del ciclo" unit="Escala relativa" series={hormones} domain={[0,21]} yDomain={[0,100]} wide
       note="Curvas esquemáticas. El estradiol sube cerca del celo, el pico de LH precede a la ovulación y la progesterona aumenta con el cuerpo lúteo. Las ondas de FSH acompañan el desarrollo folicular."/>
@@ -105,7 +100,7 @@ export function DryLessons({ scenario, onChange }: { scenario: Scenario; onChang
   const dry = dryOffDay(scenario);
   const lactationShare = dry / next * 100;
   return <article className="milk-card milk-wide milk-lesson">
-    <span className="milk-kind">Diapositiva 16 · Planificación</span><h3>Del último ordeño al siguiente parto</h3>
+    <h3>Del último ordeño al siguiente parto</h3>
     <p>Ajusta la duración del período seco y observa dónde cambia el último ordeño con la fecha estimada de parto fija.</p>
     <label className="milk-slider"><span>Duración del período seco <strong>{scenario.dryDays} días</strong></span>
       <input type="range" min={30} max={90} step={5} value={scenario.dryDays} onChange={e => onChange(Number(e.target.value))}/>
@@ -122,7 +117,6 @@ export function DryLessons({ scenario, onChange }: { scenario: Scenario; onChang
       {dryStages.map((item, i) => <button type="button" key={item.title} aria-pressed={i === stage} onClick={() => setStage(i)}>{item.title}</button>)}
     </div>
     <div className="milk-detail"><strong>{dryStages[stage].title}</strong><p>{dryStages[stage].text}</p></div>
-    <MilkSource source={milkSources.dry}/>
   </article>;
 }
 
@@ -164,26 +158,25 @@ export function EventLog({ scenario, records, selectDay, onAdd, onRemove }: {
     <details className="milk-explain"><summary>Cómo interpretar los cambios de salud</summary>
       <p>Mastitis, cetosis, acidosis ruminal e hipocalcemia tienen causas y signos distintos. Los datos de leche, consumo y actividad ayudan a seguir cambios. Los tratamientos se guardan como observaciones: su efecto requiere datos y evaluación veterinaria.</p>
     </details>
-    <MilkSource source={milkSources.transition}/>
   </article>;
 }
 
-export function OfficialRecords() {
-  const breedLabels = breedRecords.map(item => item.breed);
-  return <>
-    <MilkChart title="Leche por lactancia y raza" unit="kg/305 días" xLabel="Estados Unidos · CDCB 2020" kind="bars"
-      categoryLabels={breedLabels} domain={[-.5, breedLabels.length - .5]}
-      series={[{ name: "Leche estandarizada", color: "#14634c", points: breedRecords.map((record, i) => ({ x: i, y: Math.round(record.pounds * .45359237) })) }]}
-      note="Registros de vacas paridas en 2020, ajustados a 305 días, edad madura y dos ordeños diarios. Se convirtieron de libras a kilogramos."/>
-    <MilkChart title="Grasa y proteína por raza" unit="%" xLabel="Estados Unidos · CDCB 2020" kind="bars" categoryLabels={breedLabels} domain={[-.5, breedLabels.length - .5]}
-      series={[
-        { name: "Grasa", color: "#a75e25", points: breedRecords.map((record, i) => ({ x: i, y: record.fat })) },
-        { name: "Proteína", color: "#246a9b", points: breedRecords.map((record, i) => ({ x: i, y: record.protein })) },
-      ]} note="Porcentajes calculados por el CDCB a partir de rendimientos estandarizados de leche y componentes."/>
-    <MilkChart title="Rendimiento lechero en Ecuador" unit="L/vaca ordeñada/día" xLabel="INEC · ESPAC 2025" kind="bars" wide
-      categoryLabels={ecuadorRecords.map(item => item.region)} domain={[-.5, ecuadorRecords.length - .5]}
-      series={[{ name: "Litros por vaca ordeñada", color: "#14634c", points: ecuadorRecords.map((record, i) => ({ x: i, y: Math.round(record.liters / record.cows * 10) / 10 })) }]}
-      note="Cociente entre la producción diaria de leche y el número de vacas ordeñadas de la tabla 3. Los valores describen regiones de Ecuador y el agregado nacional."/>
-    <div className="milk-record-sources milk-wide"><MilkSource source={milkSources.breeds}/><MilkSource source={milkSources.ecuador}/></div>
-  </>;
+export function ReferenceData() {
+  return <article className="milk-card milk-wide milk-lesson">
+    <h3>Tiempos del ciclo lechero</h3>
+    <div className="milk-table-wrap">
+      <table className="milk-table">
+        <thead><tr><th>Proceso</th><th>Tiempo de referencia</th><th>Qué representa</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Lactancia</th><td>305 días</td><td>Período de referencia para registrar la producción de leche.</td></tr>
+          <tr><th scope="row">Pico de producción</th><td>4–10 semanas después del parto</td><td>Momento de mayor producción diaria de leche.</td></tr>
+          <tr><th scope="row">Persistencia</th><td>Descenso mensual de referencia del 7–10 %</td><td>Indica cuánto se mantiene la producción después del pico.</td></tr>
+          <tr><th scope="row">Período seco</th><td>60 días en el ejemplo</td><td>Intervalo entre el cese del ordeño y el siguiente parto.</td></tr>
+          <tr><th scope="row">Ciclo estral</th><td>21 días de referencia</td><td>Intervalo aproximado entre dos celos consecutivos.</td></tr>
+          <tr><th scope="row">Celo de pie</th><td>18 horas en el ejemplo</td><td>Fase en la que la vaca permanece quieta y acepta la monta.</td></tr>
+          <tr><th scope="row">Ovulación</th><td>Unas 10–12 horas después del celo</td><td>Momento aproximado de liberación del óvulo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>;
 }

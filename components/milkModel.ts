@@ -1,15 +1,3 @@
-export const milkSources = {
-  peak: { name: "Penn State Extension · Pico y persistencia", url: "https://extension.psu.edu/evaluating-milk-peak-and-persistency-using-dhia-data-part-2" },
-  transition: { name: "University of Minnesota · Vaca en transición", url: "https://extension.umn.edu/agriculture/animals-and-livestock/dairy/transition-dairy-cows" },
-  condition: { name: "Penn State Extension · Condición corporal", url: "https://extension.psu.edu/body-condition-in-transition-cows" },
-  feed: { name: "Merck Veterinary Manual · Composición de alimentos", url: "https://www.merckvetmanual.com/multimedia/table/dry-matter-energy-crude-protein-fiber-and-nonfiber-carbohydrate-concentrations-of-some-feedstuffs-commonly-fed-to-dairy-cattle" },
-  heat: { name: "McGill University · Comportamiento en celo", url: "https://www.mcgill.ca/research/files/research/dc-a-4a_heat_cycle_signs_and_conception_rates_of_dairy_cattle.pdf" },
-  cycle: { name: "Merck Veterinary Manual · Ciclo reproductivo", url: "https://www.merckvetmanual.com/multimedia/table/features-of-the-reproductive-cycle" },
-  dry: { name: "Penn State Extension · Manejo de la transición", url: "https://extension.psu.edu/what-does-current-research-tell-us-about-transition-cow-management" },
-  breeds: { name: "CDCB · Lactancias estandarizadas por raza", url: "https://queries.uscdcb.com/publish/dhi/current/lapg.html" },
-  ecuador: { name: "INEC · ESPAC 2025, tabla 3", url: "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Estadisticas_agropecuarias/espac/2025/Boletin_tenico_ESPAC_2025.pdf#page=16" },
-} as const;
-
 export const metrics = {
   milk: { name: "Leche diaria", unit: "kg/día", color: "#14634c", decimals: 1 },
   total: { name: "Leche acumulada", unit: "kg", color: "#14634c", decimals: 0 },
@@ -61,20 +49,7 @@ export type Scenario = {
   changedRation: Ration;
 };
 
-export const breedRecords = [
-  { breed: "Holstein", pounds: 28023, fat: 3.96, protein: 3.15 },
-  { breed: "Jersey", pounds: 20931, fat: 4.82, protein: 3.68 },
-  { breed: "Pardo Suizo", pounds: 23245, fat: 4.12, protein: 3.36 },
-] as const;
-
-export const ecuadorRecords = [
-  { region: "Sierra", liters: 4029739, cows: 462859 },
-  { region: "Costa", liters: 932287, cows: 222857 },
-  { region: "Amazonía", liters: 187236, cows: 34465 },
-  { region: "Nacional", liters: 5153121, cows: 720695 },
-] as const;
-
-export const breedExamples: Record<BreedName, { peak: number; initialWeight: number; fat: number; protein: number }> = {
+const breedExamples: Record<BreedName, { peak: number; initialWeight: number; fat: number; protein: number }> = {
   Holstein: { peak: 42, initialWeight: 650, fat: 3.96, protein: 3.15 },
   Jersey: { peak: 31, initialWeight: 440, fat: 4.82, protein: 3.68 },
   "Pardo Suizo": { peak: 36, initialWeight: 620, fat: 4.12, protein: 3.36 },

@@ -2,15 +2,15 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChartNoAxesCombined, ChevronLeft,
-  ChevronRight, Copy, Droplet, GitCompareArrows, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings2, Sprout,
+  Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
+  ChevronRight, Droplet, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Sprout,
 } from "lucide-react";
-import MilkChart, { csvField, saveFile, type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
-import { DryLessons, EventLog, MilkSource, OfficialRecords, ReproductionLessons } from "./MilkLessons";
+import MilkChart, { type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
+import { DryLessons, EventLog, ReferenceData, ReproductionLessons } from "./MilkLessons";
 import {
-  breedExamples, calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
-  ingredients, initialScenarios, metrics, milkSources, phaseName, rationProfile, simulate,
-  type BreedName, type Day, type Metric, type MilkEvent, type Scenario,
+  calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
+  ingredients, initialScenarios, metrics, phaseName, rationProfile, simulate,
+  type Day, type Metric, type MilkEvent, type Scenario,
 } from "./milkModel";
 
 const views = [
@@ -20,8 +20,7 @@ const views = [
   { id: "reproduction", label: "Reproducción", icon: Activity },
   { id: "dry", label: "Secado", icon: CalendarDays },
   { id: "health", label: "Salud y registros", icon: ChartNoAxesCombined },
-  { id: "compare", label: "Comparador", icon: GitCompareArrows },
-  { id: "data", label: "Datos oficiales", icon: BarChart3 },
+  { id: "data", label: "Datos de referencia", icon: BookOpen },
 ] as const;
 type View = typeof views[number]["id"];
 
@@ -32,11 +31,9 @@ const descriptions: Record<View, string> = {
   reproduction: "Relaciona el comportamiento durante el celo con la ovulación, las hormonas y el calendario reproductivo.",
   dry: "Mueve el inicio del período seco y revisa el calendario del siguiente parto.",
   health: "Ubica acontecimientos en la curva y contrasta el rendimiento simulado con tus observaciones.",
-  compare: "Compara hasta tres escenarios con las mismas unidades o elige las variables de tu propia gráfica.",
-  data: "Consulta estadísticas oficiales por raza en Estados Unidos y por región en Ecuador.",
+  data: "Consulta los tiempos de referencia de la lactancia, el secado y la reproducción.",
 };
 
-const palette = ["#14634c", "#9c5428", "#276e99", "#86589b", "#926b22", "#548353"];
 const storageKey = "boviworld-laboratorio-lechero-v1";
 const firstDay = -21;
 const periods = [
@@ -52,55 +49,12 @@ function Slider({ label, value, min, max, step = 1, unit = "", onChange }: {
   </label>;
 }
 
-function Settings({ scenario, onUpdate, duplicate, canDuplicate }: {
-  scenario: Scenario; onUpdate: (value: Partial<Scenario>) => void; duplicate: () => void; canDuplicate: boolean;
-}) {
-  function changeBreed(name: BreedName) {
-    const { peak, initialWeight } = breedExamples[name];
-    onUpdate({ breed: name, peak, initialWeight });
-  }
-  return <aside className="milk-settings milk-card" aria-label="Controles del escenario">
-    <div className="milk-card-head"><h3>Configurar escenario</h3><Settings2 size={18}/></div>
-    <label>Nombre<input value={scenario.name} maxLength={36} onChange={e => onUpdate({ name: e.target.value })}/></label>
-    <div className="milk-settings-row">
-      <label>Raza<select value={scenario.breed} onChange={e => changeBreed(e.target.value as BreedName)}>
-        {(Object.keys(breedExamples) as BreedName[]).map(breed => <option key={breed}>{breed}</option>)}
-      </select></label>
-      <label>N.º de lactancia<select value={scenario.parity} onChange={e => onUpdate({ parity: Number(e.target.value) })}>
-        {[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}
-      </select></label>
-    </div>
-    <details className="milk-settings-group" open>
-      <summary>Curva productiva</summary>
-      <Slider label="Pico de referencia" value={scenario.peak} min={10} max={65} unit="kg/día" onChange={peak => onUpdate({ peak })}/>
-      <Slider label="Día del pico de referencia" value={scenario.peakDay} min={28} max={85} onChange={peakDay => onUpdate({ peakDay })}/>
-      <Slider label="Descenso mensual de referencia" value={scenario.decline} min={4} max={14} unit="%" onChange={decline => onUpdate({ decline })}/>
-    </details>
-    <details className="milk-settings-group">
-      <summary>Calendario y condición corporal</summary>
-      <label>Fecha del parto inicial<input type="date" value={scenario.calving} onChange={e => { if (e.target.value) onUpdate({ calving: e.target.value }); }}/></label>
-      <Slider label="Día de concepción" value={scenario.conception} min={45} max={150} onChange={conception => onUpdate({ conception })}/>
-      <Slider label="Período seco" value={scenario.dryDays} min={30} max={90} step={5} unit="d" onChange={dryDays => onUpdate({ dryDays })}/>
-      <Slider label="Peso al parto" value={scenario.initialWeight} min={350} max={820} step={5} unit="kg" onChange={initialWeight => onUpdate({ initialWeight })}/>
-      <Slider label="Condición inicial" value={scenario.initialCondition} min={2} max={4.5} step={.25} unit="/ 5" onChange={initialCondition => onUpdate({ initialCondition })}/>
-    </details>
-    <details className="milk-settings-group">
-      <summary>Cambio de ración</summary>
-      <Slider label="Día del cambio (0 = sin cambio)" value={scenario.changeDay} min={0} max={Math.min(250, dryOffDay(scenario) - 1)} onChange={changeDay => onUpdate({ changeDay })}/>
-      <Slider label="Respuesta supuesta de la leche" value={scenario.response} min={-30} max={30} unit="%" onChange={response => onUpdate({ response })}/>
-      <p>La respuesta es una hipótesis editable. El cálculo de nutrientes se actualiza con la ración.</p>
-    </details>
-    <button className="milk-action" type="button" disabled={!canDuplicate} onClick={duplicate}><Copy size={16}/>Duplicar escenario</button>
-    <small>Configuraciones guardadas en este navegador.</small>
-  </aside>;
-}
-
 function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (value: Partial<Scenario>) => void }) {
   const [after, setAfter] = useState(false);
   const ration = after ? scenario.changedRation : scenario.ration;
   const profile = rationProfile(ration);
   return <article className="milk-card milk-wide milk-lesson">
-    <span className="milk-kind">Diapositivas 21–24 · Oferta de alimento</span><h3>Composición de la ración</h3>
+    <span className="milk-kind">Oferta de alimento</span><h3>Composición de la ración</h3>
     <div className="milk-switches" aria-label="Ración a editar">
       <button type="button" aria-pressed={!after} onClick={() => setAfter(false)}>Ración inicial</button>
       <button type="button" aria-pressed={after} onClick={() => setAfter(true)}>Ración posterior</button>
@@ -132,7 +86,6 @@ function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (v
       <i style={{ background: ingredients[key].color }}/>{ingredients[key].name} {formatValue(ration[key] * ingredients[key].dm / profile.dm * 100, 0)} %
     </span>)}</div>
     <p>Oferta total de {formatValue(profile.dm, 1)} kg MS/día y {formatValue(profile.energy, 1)} Mcal/día de energía neta de lactancia. MS es materia seca y FDN es fibra detergente neutro.</p>
-    <MilkSource source={milkSources.feed}/>
     <a href="#anatomia/digestivo" className="milk-source">Explorar rumen y retículo en Anatomía<ArrowUpRight size={14}/></a>
   </article>;
 }
@@ -159,12 +112,7 @@ export default function DairyLab() {
   const [savedLocally, setSavedLocally] = useState(true);
   const [day, setDay] = useState(53);
   const [windowSize, setWindowSize] = useState(0);
-  const [settings, setSettings] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [selectedCompare, setSelectedCompare] = useState(["A", "B", "C"]);
-  const [chartMetric, setChartMetric] = useState<Metric>("milk");
-  const [chartX, setChartX] = useState<"day" | Metric>("day");
-  const [chartKind, setChartKind] = useState<ChartKind>("line");
   const [grouping, setGrouping] = useState(1);
 
   useEffect(() => {
@@ -187,7 +135,6 @@ export default function DairyLab() {
   }, [loaded, scenarios, records]);
 
   const scenario = scenarios.find(item => item.id === scenarioId) ?? scenarios[0];
-  const scenarioIndex = scenarios.indexOf(scenario);
   const results = simulate(scenario);
   const next = daysUntilCalving(scenario);
   const dry = dryOffDay(scenario);
@@ -225,22 +172,6 @@ export default function DairyLab() {
     }));
   }
 
-  function duplicate() {
-    const id = ["A","B","C","D","E","F"].find(key => !scenarios.some(item => item.id === key));
-    if (!id) return;
-    setScenarios(previous => [...previous, { ...scenario, id, name: (scenario.name || scenario.id).slice(0, 26) + " · copia" }]);
-    setScenarioId(id);
-  }
-
-  function downloadCycle() {
-    const names = Object.keys(metrics) as Metric[];
-    const cells = [
-      ["Día desde el parto", "Fecha", "Fase", "Tipo de datos", ...names.map(key => metrics[key].name + " (" + metrics[key].unit + ")")],
-      ...results.map(row => [row.day, calendarDate(scenario.calving, row.day), phaseName(row.day, scenario), "Simulación educativa", ...names.map(key => Number(row[key].toFixed(4)))]),
-    ];
-    saveFile("boviworld-ciclo-" + scenario.id + ".csv", new Blob(["\uFEFF", cells.map(row => row.map(csvField).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
-  }
-
   function chart(key: Metric, note: string, options?: { wide?: boolean; kind?: ChartKind; measurement?: boolean }) {
     return <MilkChart key={key} title={metrics[key].name} unit={metrics[key].unit} {...timeProps}
       wide={options?.wide} kind={options?.kind} series={[...metricSeries(results, [key]), ...(options?.measurement ? observedSeries : [])]} note={note}/>;
@@ -267,57 +198,6 @@ export default function DairyLab() {
     </div>;
   }
 
-  function compareChart() {
-    const available = scenarios.filter(item => selectedCompare.includes(item.id));
-    const series = available.map(item => ({
-      name: item.id + " · " + (item.name || "Escenario"),
-      color: palette[scenarios.indexOf(item)],
-      points: simulate(item).filter((row, index) => chartKind === "scatter" ? index % 4 === 0 : chartKind !== "bars" || index % 14 === 0)
-        .map(row => ({ x: chartX === "day" ? row.day : row[chartX], y: row[chartMetric] })),
-    }));
-    return <>
-      <div className="milk-card milk-wide milk-lesson">
-        <h3>Generador de gráficas</h3>
-        <p>Selecciona hasta tres escenarios. Al elegir una variable para el eje horizontal se muestran puntos de dispersión.</p>
-        <div className="milk-switches" aria-label="Escenarios a comparar">
-          {scenarios.map(item => <button key={item.id} type="button" aria-pressed={selectedCompare.includes(item.id)}
-            disabled={!selectedCompare.includes(item.id) && selectedCompare.length >= 3}
-            onClick={() => setSelectedCompare(previous => previous.includes(item.id)
-              ? previous.length > 1 ? previous.filter(id => id !== item.id) : previous : [...previous, item.id])}
-          >{item.id} · {item.name || "Escenario"}</button>)}
-        </div>
-        <div className="milk-generator">
-          <label>Eje horizontal<select value={chartX} onChange={e => {
-            const x = e.target.value as typeof chartX;
-            setChartX(x);
-            if (x !== "day") setChartKind("scatter");
-          }}><option value="day">Días desde el parto</option>{(["intake","weight","energy","condition"] as const).map(key =>
-            <option value={key} key={key}>{metrics[key].name}</option>)}</select></label>
-          <label>Eje vertical<select value={chartMetric} onChange={e => setChartMetric(e.target.value as Metric)}>
-            {(Object.keys(metrics) as Metric[]).map(key => <option key={key} value={key}>{metrics[key].name}</option>)}</select></label>
-          <label>Visualización<select value={chartKind} onChange={e => setChartKind(e.target.value as ChartKind)}>
-            <option value="line" disabled={chartX !== "day"}>Líneas</option><option value="bars" disabled={chartX !== "day"}>Barras</option>
-            <option value="area" disabled={chartX !== "day"}>Área</option><option value="scatter">Dispersión</option></select></label>
-        </div>
-      </div>
-      <MilkChart key={chartMetric + chartX + chartKind} wide title={metrics[chartMetric].name + " por escenario"} unit={metrics[chartMetric].unit}
-        xLabel={chartX === "day" ? "Días desde el parto" : metrics[chartX].name + " · " + metrics[chartX].unit}
-        series={series} kind={chartKind} note={chartKind === "bars" ? "Una observación simulada cada 14 días por escenario."
-          : chartKind === "scatter" ? "Cada punto representa un día muestreado del escenario. La asociación visual no establece causalidad."
-          : "Curvas simuladas con los parámetros del panel de escenarios."}/>
-      <article className="milk-card milk-wide milk-lesson"><h3>Indicadores por escenario</h3>
-        <div className="milk-table-wrap"><table className="milk-table"><thead><tr><th>Escenario</th><th>Raza</th><th>Lactancia</th>
-          <th>Pico (kg/día)</th><th>Día del pico</th><th>Leche acumulada (kg)</th><th>Seco (días)</th></tr></thead>
-          <tbody>{available.map(item => {
-            const rows = simulate(item);
-            const max = lactationPeak(rows, item);
-            return <tr key={item.id}><th scope="row">{item.name || item.id}</th><td>{item.breed}</td><td>{item.parity}</td>
-              <td>{formatValue(max.milk, 1)}</td><td>{max.day}</td><td>{formatValue(pointAt(rows, daysUntilCalving(item) - 1).total)}</td><td>{item.dryDays}</td></tr>;
-          })}</tbody></table></div>
-      </article>
-    </>;
-  }
-
   let panel: ReactNode;
   switch (view) {
     case "overview":
@@ -329,7 +209,7 @@ export default function DairyLab() {
           <div><small>Lactancia / período seco</small><strong>{dry} / {scenario.dryDays} <span>días</span></strong></div>
         </div>
         {temporalTools()}
-        <section className="milk-wide milk-summary-heading"><h3>Ciclo productivo completo</h3><span>Basado en la diapositiva 16</span></section>
+        <section className="milk-wide milk-summary-heading"><h3>Ciclo productivo completo</h3></section>
         {chart("milk", "La producción sube tras el parto, alcanza el pico y desciende hasta el secado. La zona sombreada al final del ciclo muestra el período seco y el preparto.", { wide: true, measurement: true })}
         {chart("intake", "El consumo aumenta durante las primeras semanas. Su trayectoria se retrasa frente a la curva de leche en el escenario base.")}
         {chart("weight", "El perfil ilustra la movilización de reservas al comienzo de la lactancia y su recuperación gradual.")}
@@ -353,11 +233,10 @@ export default function DairyLab() {
         {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area" })}
         <article className="milk-card milk-lesson">
           <h3>Referencia de 305 días</h3><p className="milk-big-value">{formatValue(pointAt(results, 304).total)} <span>kg</span></p>
-          <p>Suma simulada de los primeros 305 días, con producción cero desde el secado si ocurre antes. Los registros oficiales aplican su propio método de estandarización.</p>
-          <MilkSource source={milkSources.peak}/>
+          <p>Suma simulada de los primeros 305 días, con producción cero desde el secado si ocurre antes.</p>
         </article>
         <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"])}
-          note="Estimación por la cantidad de leche en kg y porcentajes fijos del perfil racial. La composición de una muestra individual varía durante la lactancia."/>
+          note="Estimación por la cantidad de leche en kg y porcentajes de ejemplo del escenario. La composición de una muestra individual varía durante la lactancia."/>
       </>;
       break;
     }
@@ -390,11 +269,8 @@ export default function DairyLab() {
         <EventLog key={scenario.id} scenario={scenario} records={eventRecords} selectDay={setDay}
           onAdd={event => setRecords(previous => [...previous, event])} onRemove={id => setRecords(previous => previous.filter(item => item.id !== id))}/></>;
       break;
-    case "compare":
-      panel = compareChart();
-      break;
     case "data":
-      panel = <OfficialRecords/>;
+      panel = <ReferenceData/>;
       break;
   }
 
@@ -416,17 +292,10 @@ export default function DairyLab() {
       <div className="milk-toolbar">
         <label>Escenario activo<select value={scenario.id} onChange={e => setScenarioId(e.target.value)}>
           {scenarios.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name || "Escenario"} · {item.breed}</option>)}</select></label>
-        <span className="milk-data-label">{view === "data" ? "Datos oficiales" : view === "health" ? "Simulación y observaciones" : "Simulación educativa"}</span>
-        <div className="milk-toolbar-right">
-          <button className="milk-action" type="button" onClick={downloadCycle}>CSV del ciclo</button>
-          <button className="milk-action milk-action-strong" type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}><Settings2 size={17}/>{settings ? "Ocultar parámetros" : "Configurar"}</button>
-        </div>
+        <span className="milk-data-label">{view === "data" ? "Datos de referencia" : view === "health" ? "Simulación y observaciones" : "Simulación educativa"}</span>
       </div>
-      {!savedLocally && <p className="milk-empty" role="status">El navegador no pudo guardar la configuración. Puedes descargar los datos del ciclo.</p>}
-      <div className={"milk-workspace-grid" + (settings ? " milk-settings-open" : "")}>
-        {settings && <Settings scenario={scenario} onUpdate={update} duplicate={duplicate} canDuplicate={scenarios.length < 6}/>}
-        <div className="milk-grid" key={view}>{panel}</div>
-      </div>
+      {!savedLocally && <p className="milk-empty" role="status">El navegador no pudo guardar los cambios de la sesión.</p>}
+      <div className="milk-grid" key={view}>{panel}</div>
     </div>
   </section>;
 }

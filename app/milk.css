@@ -57,7 +57,7 @@
 .milk-kind { display: inline-block; color: var(--milk-muted); font-size: .73rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
 .milk-header h1 { margin: 4px 0 6px; font-size: clamp(1.9rem, 2.7vw, 2.75rem); }
 .milk-header p { color: var(--milk-muted); max-width: 78ch; }
-.milk-toolbar, .milk-toolbar-right, .milk-switches, .milk-chart-actions, .milk-record-sources, .milk-time-actions {
+.milk-toolbar, .milk-switches, .milk-chart-actions, .milk-time-actions {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -66,7 +66,6 @@
 .milk-toolbar { gap: 11px 16px; margin-bottom: 15px; }
 .milk-toolbar label { display: flex; gap: 8px; align-items: center; font-size: .85rem; font-weight: 700; }
 .milk-toolbar select { max-width: min(330px, 61vw); }
-.milk-toolbar-right { margin-left: auto; }
 .milk-data-label {
   border: 1px solid #c3d8cc;
   padding: 3px 9px;
@@ -90,8 +89,8 @@
 .milk-lab .milk-action { font-weight: 700; }
 .milk-icon { min-width: 34px; min-height: 34px; padding: 5px; background: transparent; }
 .milk-action:hover, .milk-icon:hover, .milk-switches button:hover, .milk-time-marks button:hover { background: #e9f1e7; }
-.milk-action-strong, .milk-switches button[aria-pressed=true], .milk-time-marks button[aria-pressed=true] { background: var(--milk-deep); color: #fff; border-color: var(--milk-deep); }
-.milk-action-strong:hover, .milk-switches button[aria-pressed=true]:hover, .milk-time-marks button[aria-pressed=true]:hover { background: #275d43; }
+.milk-switches button[aria-pressed=true], .milk-time-marks button[aria-pressed=true] { background: var(--milk-deep); color: #fff; border-color: var(--milk-deep); }
+.milk-switches button[aria-pressed=true]:hover, .milk-time-marks button[aria-pressed=true]:hover { background: #275d43; }
 .milk-lab button:disabled { opacity: .49; }
 .milk-lab input:not([type=range]), .milk-lab select {
   min-height: 35px;
@@ -104,9 +103,6 @@
   font-size: .86rem;
 }
 .milk-lab input[type=range] { width: 100%; margin: 0; accent-color: var(--milk-accent); cursor: pointer; }
-.milk-workspace-grid.milk-settings-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 13px; align-items: start; }
-.milk-settings { grid-column: 2; grid-row: 1; padding: 15px; }
-.milk-settings-open .milk-grid { grid-column: 1; grid-row: 1; }
 .milk-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .milk-grid > * { grid-column: span 6; min-width: 0; }
 .milk-grid > .milk-wide, .milk-grid > .milk-time { grid-column: 1 / -1; }
@@ -179,12 +175,8 @@
 .milk-summary-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 3px 0; }
 .milk-summary-heading h3 { font-size: 1.2rem; }
 .milk-summary-heading span { color: var(--milk-muted); font-size: .8rem; }
-.milk-settings > label, .milk-settings-row > label, .milk-settings-group > label,
-.milk-generator label, .milk-event-form label { display: grid; gap: 4px; font-size: .81rem; font-weight: 650; }
-.milk-settings-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.73fr); gap: 7px; margin: 9px 0; }
-.milk-settings-group { padding: 8px 0; border-top: 1px solid var(--milk-line); }
-.milk-settings-group summary, .milk-explain summary { font-weight: 700; font-size: .88rem; }
-.milk-settings-group p, .milk-settings > small { display: block; margin-top: 6px; color: var(--milk-muted); font-size: .75rem; }
+.milk-event-form label { display: grid; gap: 4px; font-size: .81rem; font-weight: 650; }
+.milk-explain summary { font-weight: 700; font-size: .88rem; }
 .milk-slider { display: grid; gap: 4px; margin: 12px 0; font-size: .82rem; }
 .milk-slider > span { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .milk-slider strong { white-space: nowrap; }
@@ -226,7 +218,7 @@
 .milk-milestones small { color: var(--milk-muted); }
 .milk-explain { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--milk-line); }
 .milk-explain p { margin-top: 7px; }
-.milk-generator, .milk-event-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 10px; }
+.milk-event-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 10px; }
 .milk-event-note { grid-column: span 2; }
 .milk-event-list { list-style: none; margin: 12px 0 0; padding: 0; }
 .milk-event-list li { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--milk-line); padding: 6px 0; gap: 5px; }
@@ -239,7 +231,6 @@
 
 @media (max-width: 1150px) {
   .milk-sidebar { width: 184px; }
-  .milk-settings-open .milk-chart { grid-column: 1 / -1; }
   .milk-plot svg { min-width: 400px; }
   .paths .cards:has(.produccion) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -253,24 +244,21 @@
   .milk-sidebar-head > span, .milk-sidebar-home { display: none; }
   .milk-sidebar nav { display: flex; overflow-x: auto; }
   .milk-sidebar nav button { min-height: 40px; flex: none; }
-  .milk-workspace-grid.milk-settings-open { display: flex; flex-direction: column; }
-  .milk-settings-open > * { width: 100%; }
   .milk-workspace { padding-top: 17px; }
 }
 @media (max-width: 640px) {
   .milk-toolbar label { flex-wrap: wrap; }
-  .milk-toolbar-right { margin-left: 0; }
   .milk-grid > * { grid-column: 1 / -1; }
   .milk-chart, .milk-lesson { padding: 10px; }
   .milk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .milk-kpis > div { padding: 9px; }
   .milk-export summary span { display: none; }
-  .milk-generator, .milk-event-form { grid-template-columns: minmax(0, 1fr); }
+  .milk-event-form { grid-template-columns: minmax(0, 1fr); }
   .milk-event-note { grid-column: auto; }
   .paths .cards:has(.produccion) { grid-template-columns: 1fr; }
 }
 @media print {
-  body:has(.milk-dialog[open]) :is(.top, footer, .milk-sidebar, .milk-header, .milk-toolbar, .milk-settings, .milk-chart-actions) { display: none !important; }
+  body:has(.milk-dialog[open]) :is(.top, footer, .milk-sidebar, .milk-header, .milk-toolbar, .milk-chart-actions) { display: none !important; }
   body:has(.milk-dialog[open]) .milk-workspace { padding: 0; }
   body:has(.milk-dialog[open]) .milk-grid > :not(:has(.milk-dialog[open])),
   body:has(.milk-dialog[open]) .milk-chart:has(.milk-dialog[open]) > :not(.milk-dialog) { display: none; }

@@ -1,15 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { Orbit, ArrowUpRight, ArrowRight, Box, ScanLine, Sprout, Layers3, LibraryBig, MapPin, Menu, X, BookOpen, ChevronRight, Check, GitCompareArrows, RotateCcw, GraduationCap, Scan, Leaf, Play, Pause, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Orbit, Activity, ArrowUpRight, ArrowRight, Box, ScanLine, Sprout, Layers3, LibraryBig, MapPin, Menu, X, BookOpen, ChevronRight, Check, GitCompareArrows, RotateCcw, GraduationCap, Scan, Leaf, Play, Pause, ExternalLink, Image as ImageIcon } from "lucide-react";
 import { calfGuide, challenges, lessons, sources, type Layer } from "./content";
 import { breeds, type Breed, type Photo } from "./breeds";
 import { systemLabels } from "./systemLessons";
 import { anatomyReferences } from "./anatomyReferences";
+const DairyLab = dynamic(() => import("./DairyLab"), { loading: () => <p className="screen" role="status">Cargando el laboratorio lechero…</p> });
 const Scene=dynamic(()=>import("./Scene"),{ssr:false,loading:()=> <div className="preparing">Preparando la escena 3D…</div>});
-type Page="inicio"|"anatomia"|"crianza"|"razas"|"fuentes";
-const nav: {id:Page;label:string}[]=[{id:"inicio",label:"Inicio"},{id:"anatomia",label:"Anatomía"},{id:"crianza",label:"Crianza"},{id:"razas",label:"Razas"},{id:"fuentes",label:"Biblioteca"}];
+type Page="inicio"|"anatomia"|"crianza"|"razas"|"produccion"|"fuentes";
+const nav: {id:Page;label:string}[]=[{id:"inicio",label:"Inicio"},{id:"produccion",label:"Producción lechera"},{id:"anatomia",label:"Anatomía"},{id:"crianza",label:"Crianza"},{id:"razas",label:"Razas"},{id:"fuentes",label:"Biblioteca"}];
 const pathways=[
+ {id:"produccion",icon:Activity,label:"Laboratorio lechero",title:"Producción lechera",text:"Simula la lactancia, la nutrición y el secado.",image:"holstein.webp"},
  {id:"anatomia",icon:ScanLine,label:"Anatomía 3D",title:"Bajo la piel",text:"Explora la anatomía bovina capa por capa.",image:"plate.webp"},
  {id:"crianza",icon:Sprout,label:"Simulación",title:"Mi primera ternera",text:"Acompáñala del nacimiento al destete.",image:"calf.webp"},
  {id:"razas",icon:Layers3,label:"Atlas de razas",title:"Diversidad lechera",text:"Explora diez razas y compara sus características.",image:"holstein.webp"}
@@ -33,8 +35,8 @@ function Home(){
         <div className="kicker light"><span/> Introducción a la producción animal</div>
         <h1 id="title">BoviWorld <em>360°</em></h1>
         <p className="hero-lead">El universo de la vaca lechera.</p>
-        <p className="hero-desc">Explora su anatomía en tres dimensiones y acompaña a una ternera desde su nacimiento.</p>
-        <div className="hero-actions"><a href="#anatomia" className="button primary"><Box size={18}/>Explorar en 3D<ArrowRight size={17}/></a><a href="#crianza" className="hero-secondary">Criar una ternera <ArrowUpRight size={16}/></a></div>
+        <p className="hero-desc">Explora su anatomía, simula su ciclo productivo y acompaña a una ternera desde su nacimiento.</p>
+        <div className="hero-actions"><a href="#anatomia" className="button primary"><Box size={18}/>Explorar en 3D<ArrowRight size={17}/></a><a href="#produccion" className="hero-secondary">Producción lechera <ArrowUpRight size={16}/></a></div>
         <div className="byline"><span className="by-icon"><GraduationCap size={19}/></span><span><strong>Raúl Rosero</strong><small>Carrera de Agroindustria · EPN</small></span></div>
       </div>
       <div className="hero-model"><div className="specimen"><span className="live-dot"/>Holstein <i/> Modelo 3D</div><Scene/></div></div>
@@ -350,6 +352,6 @@ function Library(){return <section className="screen"><Intro path="Biblioteca" t
   <ul>{credits.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label} <ExternalLink size={12}/></a></li>)}</ul></details></section>}
 export default function Exhibition(){
   const [page,setPage]=useState<Page>("inicio");const [layer,setLayer]=useState<Layer>("exterior");const [care,setCare]=useState<CareState>({...emptyCare});
-  useEffect(()=>{const read=()=>{const hash=window.location.hash.slice(1);const p=nav.find(n=>n.id===hash)?.id||"inicio";setPage(p);window.scrollTo(0,0);};read();window.addEventListener("hashchange",read);return()=>window.removeEventListener("hashchange",read);},[]);
-  return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();document.getElementById("content")?.focus();}}>Ir al contenido</a><Header page={page}/><main tabIndex={-1} id="content">{page==="inicio"?<Home/>:page==="anatomia"?<AnatomyPage layer={layer} setLayer={setLayer}/>:page==="crianza"?<CalfPage care={care} update={setCare}/>:page==="razas"?<Breeds/>:<Library/>}</main><Footer/></>;
+  useEffect(()=>{const read=()=>{const [hash, detail] = window.location.hash.slice(1).split("/");const p=nav.find(n=>n.id===hash)?.id||"inicio";if (p === "anatomia" && detail === "digestivo") setLayer("digestivo");setPage(p);window.scrollTo(0,0);};read();window.addEventListener("hashchange",read);return()=>window.removeEventListener("hashchange",read);},[]);
+  return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();document.getElementById("content")?.focus();}}>Ir al contenido</a><Header page={page}/><main tabIndex={-1} id="content">{page==="inicio"?<Home/>:page==="produccion"?<DairyLab/>:page==="anatomia"?<AnatomyPage layer={layer} setLayer={setLayer}/>:page==="crianza"?<CalfPage care={care} update={setCare}/>:page==="razas"?<Breeds/>:<Library/>}</main><Footer/></>;
 }

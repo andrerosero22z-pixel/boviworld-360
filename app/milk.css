@@ -150,7 +150,7 @@
 .milk-kpis > div { padding: 12px 13px 11px; border-radius: 8px; border: 1px solid var(--milk-line); background: var(--milk-white); }
 .milk-kpis small { display: block; color: var(--milk-muted); font-size: .78rem; }
 .milk-kpis strong { display: block; font-size: clamp(1.05rem, 2vw, 1.75rem); letter-spacing: -.055em; line-height: 1.24; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.milk-kpis strong span, .milk-big-value span { font-size: .75rem; letter-spacing: 0; color: var(--milk-muted); }
+.milk-kpis strong span { font-size: .75rem; letter-spacing: 0; color: var(--milk-muted); }
 .milk-time { padding: 12px 13px; }
 .milk-time-header { display: flex; justify-content: space-between; align-items: start; gap: 5px 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .milk-time-header > div:first-child { display: grid; }
@@ -211,7 +211,6 @@
 .milk-event-list li > button:hover { background: #eef4ec; }
 .milk-event-list small, .milk-event-list span { display: block; overflow-wrap: anywhere; }
 .milk-empty { padding: 10px; color: var(--milk-muted); font-size: .84rem; }
-.milk-big-value { font-size: 1.8rem; font-weight: 750; color: #20392d !important; }
 .paths .cards:has(.produccion) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 @media (max-width: 1150px) {

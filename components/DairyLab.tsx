@@ -272,11 +272,7 @@ export default function DairyLab() {
         <MilkChart title={grouping === 1 ? "Producción diaria" : "Promedio de leche por intervalo"} unit={metrics.milk.unit} {...timeProps} wide
           series={[...metricSeries(grouped, ["milk"], grouping === 1 ? lactationBoundaries : undefined), ...(grouping === 1 ? observedSeries : [])]}
           note="La altura y el momento del pico pueden modificarse de forma independiente. La persistencia describe cuánto rendimiento conserva la vaca después del pico."/>
-        {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area" })}
-        <article className="milk-card milk-lesson">
-          <h3>Referencia de 305 días</h3><p className="milk-big-value">{formatValue(pointAt(results, 304).total)} <span>kg</span></p>
-          <p>Masa de leche simulada durante los primeros 305 días. Para expresar la producción en litros, se usa una densidad aproximada de 1,03 kg/L.</p>
-        </article>
+        {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area", wide: true })}
         <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"], lactationBoundaries)}
           note="Estimación por la cantidad de leche en kg y porcentajes de ejemplo del escenario. La composición de una muestra individual varía durante la lactancia."/>
       </>;

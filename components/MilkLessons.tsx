@@ -171,13 +171,17 @@ export function ReferenceData() {
       </div>
       <img className="milk-sketch milk-sketch-portrait" src="/media/cow-portrait.webp" width={88} height={88} alt="" loading="lazy"/>
     </div>
-    <section className="milk-reference-section" aria-labelledby="lactation-reference">
-      <h4 id="lactation-reference">Lactancia y secado</h4>
-      <TimingCards items={lactationReference}/>
-    </section>
-    <section className="milk-reference-section" aria-labelledby="reproduction-reference">
-      <h4 id="reproduction-reference">Reproducción</h4>
-      <TimingCards items={reproductionReference}/>
-    </section>
+    <div className="milk-table-wrap milk-reference-table">
+      <table className="milk-table" aria-label="Tiempos del ciclo lechero">
+        <thead><tr><th scope="col">Etapa</th><th scope="col">Tiempo de referencia</th><th scope="col">Qué significa</th></tr></thead>
+        {([["Lactancia y secado", lactationReference], ["Reproducción", reproductionReference]] as const).map(([group, rows]) =>
+          <tbody key={group}>
+            <tr className="milk-reference-rowgroup"><th colSpan={3} scope="rowgroup">{group}</th></tr>
+            {rows.map(([process, value, explanation]) => <tr key={process}>
+              <th scope="row">{process}</th><td><strong>{value}</strong></td><td>{explanation}</td>
+            </tr>)}
+          </tbody>)}
+      </table>
+    </div>
   </article>;
 }

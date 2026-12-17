@@ -52,19 +52,17 @@ const breedExamples: Record<BreedName, { peak: number; initialWeight: number; fa
 
 export const referenceCycle = { conception: 85, dryDays: 60 } as const;
 
+const standardRation: Ration = { pasture: 18, silage: 34.5, hay: 3, corn: 7, soy: 2 };
+
 const base: Scenario = {
   id: "A", name: "Ración base", breed: "Holstein", parity: 2, calving: "2026-01-01", peak: 42,
   peakDay: 53, decline: 8, initialWeight: 650, initialCondition: 3.25,
   ...referenceCycle,
-  ration: { pasture: 18, silage: 34.5, hay: 3, corn: 7, soy: 2 },
+  ration: standardRation,
 };
 
-export function initialScenarios(): Scenario[] {
-  const reducedRation = { pasture: 14, silage: 22, hay: 3, corn: 5, soy: 2 };
-  return [
-    { ...base },
-    { ...base, id: "B", name: "Menor oferta de alimento", peak: 33, ration: reducedRation },
-  ];
+export function standardScenario(): Scenario {
+  return { ...base, ration: { ...standardRation } };
 }
 
 export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -97,6 +95,8 @@ export function rationProfile(ration: Ration) {
   }, { dm: 0, energy: 0, protein: 0, fiber: 0, price: 0 });
 }
 
+const standardFeed = rationProfile(standardRation);
+
 export function simulate(scenario: Scenario): Day[] {
   const dryOff = dryOffDay(scenario);
   const nextCalving = daysUntilCalving(scenario);
@@ -113,13 +113,19 @@ export function simulate(scenario: Scenario): Day[] {
     const dry = day < 0 || (day >= dryOff && day < nextCalving);
     const age = day >= nextCalving ? day - nextCalving : day;
     const t = Math.max(1, age);
-    const milk = dry ? 0 : scenario.peak * (t / peak) ** b * Math.exp(c * (peak - t));
+    const potentialMilk = scenario.peak * (t / peak) ** b * Math.exp(c * (peak - t));
     const daysToCalving = day < 0 ? -day : nextCalving - day;
     const feedCapacity = dry
       ? .51 + .11 * clamp(daysToCalving / 21, 0, 1)
       : .57 + .43 * (1 - Math.exp(-t / 29)) - .17 * clamp((age - 100) / 230, 0, 1);
-    const intake = Math.min(feed.dm, scenario.initialWeight * .041 * feedCapacity);
+    const intakeCapacity = scenario.initialWeight * .041 * feedCapacity;
+    const intake = Math.min(feed.dm, intakeCapacity);
     const rationFraction = feed.dm ? intake / feed.dm : 0;
+    const referenceFraction = Math.min(standardFeed.dm, intakeCapacity) / standardFeed.dm;
+    const energyRatio = feed.energy * rationFraction / (standardFeed.energy * referenceFraction);
+    const proteinRatio = feed.protein * rationFraction / (standardFeed.protein * referenceFraction);
+    // The classroom scenario scales the reference curve by the limiting nutrient, within a bounded range.
+    const milk = dry ? 0 : potentialMilk * clamp(Math.min(energyRatio, proteinRatio), 0, 1.1);
     const reserves = dry ? 0 : (1 - Math.exp(-t / 32)) * Math.exp(-Math.max(0, t - 65) / 100);
     const weight = scenario.initialWeight - .077 * scenario.initialWeight * reserves;
     const condition = clamp(scenario.initialCondition - .60 * reserves, 1, 5);

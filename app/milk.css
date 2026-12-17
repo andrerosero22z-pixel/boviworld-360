@@ -412,12 +412,21 @@ body:has(.milk-dialog[open], .milk-lab-viewport) { overflow: hidden; }
 .milk-reference-item dd { margin: 4px 0 0; }
 .milk-reference-item strong { display: block; color: #234632; font-size: clamp(.98rem, 1.4vw, 1.23rem); line-height: 1.25; }
 .milk-reference-item p { margin-top: 6px; color: var(--milk-muted); font-size: .87rem; }
-.milk-reference-section { margin-top: 19px; }
-.milk-reference-section h4 { margin: 0; font-size: 1rem; color: #244d38; }
-.milk-reference-section + .milk-reference-section { padding-top: 15px; border-top: 1px solid #dfe8dc; }
 .milk-ration-editor caption { text-align: left; padding: 4px 0 9px; color: #254b38; font-weight: 750; }
 @media (max-width: 540px) {
   .milk-header { gap: 8px; align-items: start; }
   .milk-header-icon { border-radius: 9px; }
   .milk-header-icon svg { width: 19px; }
 }
+
+.milk-active-scenario { display: grid; gap: 1px; }
+.milk-active-scenario small { color: var(--milk-muted); font-size: .74rem; }
+.milk-active-scenario strong { font-size: .87rem; }
+.milk-lab .milk-reset { background: #f0d795; border-color: #ae8b39; color: #47350e; }
+.milk-lab .milk-reset:hover { background: #e8c76f; }
+.milk-reference-table { margin-top: 16px; }
+.milk-reference-table .milk-table { min-width: 520px; font-size: .9rem; }
+.milk-reference-table .milk-table th, .milk-reference-table .milk-table td { padding: 10px 13px; vertical-align: top; }
+.milk-reference-table .milk-table td:last-child { color: var(--milk-muted); }
+.milk-reference-table .milk-reference-rowgroup th { background: #eaf2e7; color: #315842; }
+.milk-reference-table .milk-table tbody tr:not(.milk-reference-rowgroup):nth-child(odd) { background: #f8faf6; }

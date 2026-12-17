@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronLeft,
-  ChevronRight, Droplet, LayoutDashboard, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Sprout,
+  ChevronRight, Droplet, LayoutDashboard, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, RotateCcw, Sprout,
 } from "lucide-react";
 import MilkChart, { type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
 import { DryLessons, ReferenceData, ReproductionLessons } from "./MilkLessons";
 import {
   calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
-  ingredients, initialScenarios, metrics, milkKilogramsToLiters, phaseName, rationProfile, referenceCycle, simulate,
+  ingredients, metrics, milkKilogramsToLiters, phaseName, rationProfile, referenceCycle, simulate, standardScenario,
   type Day, type Metric, type Ration, type Scenario,
 } from "./milkModel";
 
@@ -26,7 +26,7 @@ type View = typeof views[number]["id"];
 const descriptions: Record<View, string> = {
   overview: "Sigue la lactancia, el consumo y el peso de una vaca virtual desde el preparto hasta la siguiente lactancia.",
   production: "Explora cómo el pico y la persistencia cambian el rendimiento diario y acumulado.",
-  nutrition: "Arma la ración y descubre cuánta materia seca, proteína y fibra aporta cada alimento.",
+  nutrition: "Arma la ración y observa cómo cambian el consumo de nutrientes y las curvas de producción de leche.",
   reproduction: "Identifica las señales del celo y descubre cómo se relacionan con las hormonas y la ovulación.",
   dry: "Sigue las etapas desde el último ordeño hasta el siguiente parto.",
   data: "Consulta los tiempos de referencia de la lactancia, el secado y la reproducción.",
@@ -34,6 +34,8 @@ const descriptions: Record<View, string> = {
 
 const storageKey = "boviworld-laboratorio-lechero-v1";
 const firstDay = -21;
+const initialCycleTime = { day: 53, windowSize: 0 };
+const initialDryTime = { day: 305, windowSize: 0 };
 const periods = [
   { days: 0, label: "Ciclo completo" }, { days: 120, label: "120 días" },
   { days: 60, label: "60 días" }, { days: 30, label: "30 días" },
@@ -110,14 +112,13 @@ function lactationPeak(rows: Day[], scenario: Scenario) {
 
 export default function DairyLab() {
   const [view, setView] = useState<View>("overview");
-  const [scenarios, setScenarios] = useState(initialScenarios);
-  const [scenarioId, setScenarioId] = useState("A");
+  const [activeScenario, setActiveScenario] = useState(standardScenario);
   const savedData = useRef<Record<string, unknown>>({});
   const [loaded, setLoaded] = useState(false);
   const [savedLocally, setSavedLocally] = useState(true);
-  const [cycleTime, setCycleTime] = useState({ day: 53, windowSize: 0 });
-  const [dryTime, setDryTime] = useState({ day: 305, windowSize: 0 });
-  const [dryDaysByScenario, setDryDaysByScenario] = useState<Record<string, number>>({});
+  const [cycleTime, setCycleTime] = useState(initialCycleTime);
+  const [dryTime, setDryTime] = useState(initialDryTime);
+  const [dryDays, setDryDays] = useState<number>(referenceCycle.dryDays);
   const [compact, setCompact] = useState(false);
   const [labExpanded, setLabExpanded] = useState(false);
   const labElement = useRef<HTMLElement>(null);
@@ -160,9 +161,15 @@ export default function DairyLab() {
         const parsed = JSON.parse(stored) as Record<string, unknown> & { scenarios?: Scenario[] };
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
           savedData.current = parsed;
-          if (Array.isArray(parsed.scenarios)) {
-            const valid = parsed.scenarios.filter(item => item?.ration && item.id);
-            if (valid.some(item => item.id !== "C" && item.id !== "D")) setScenarios(valid);
+          const savedScenario = Array.isArray(parsed.scenarios) ? parsed.scenarios.find(item => item?.id === "A") : undefined;
+          if (savedScenario?.ration) {
+            const fallback = standardScenario();
+            const ration = { ...fallback.ration };
+            for (const ingredient of ingredientKeys) {
+              const amount = savedScenario.ration[ingredient];
+              if (Number.isFinite(amount)) ration[ingredient] = clamp(amount, 0, 80);
+            }
+            setActiveScenario({ ...fallback, ration });
           }
         }
       }
@@ -173,15 +180,13 @@ export default function DairyLab() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ ...savedData.current, scenarios }));
+      localStorage.setItem(storageKey, JSON.stringify({ ...savedData.current, scenarios: [activeScenario] }));
     } catch { setSavedLocally(false); }
-  }, [loaded, scenarios]);
+  }, [loaded, activeScenario]);
 
-  const availableScenarios = scenarios.filter(item => item.id !== "C" && item.id !== "D");
-  const activeScenario = availableScenarios.find(item => item.id === scenarioId) ?? availableScenarios[0];
-  const baseline = { ...activeScenario, ...referenceCycle };
+
   const inDryView = view === "dry";
-  const scenario = inDryView ? { ...baseline, dryDays: dryDaysByScenario[baseline.id] ?? baseline.dryDays } : baseline;
+  const scenario = inDryView ? { ...activeScenario, dryDays } : activeScenario;
   const { day, windowSize } = inDryView ? dryTime : cycleTime;
   const setTime = inDryView ? setDryTime : setCycleTime;
   const results = simulate(scenario);
@@ -209,14 +214,21 @@ export default function DairyLab() {
   }
 
   function updateDryDays(value: number) {
-    setDryDaysByScenario(previous => ({ ...previous, [baseline.id]: value }));
+    setDryDays(value);
     setDryTime(previous => ({ ...previous, day: next - value }));
   }
 
   const timeProps = { xLabel: "Día desde el parto", domain, markers, bands, selected: currentDay, onSelect: setDay };
 
   function updateRation(ration: Ration) {
-    setScenarios(previous => previous.map(item => item.id === activeScenario.id ? { ...item, ration } : item));
+    setActiveScenario(previous => ({ ...previous, ration }));
+  }
+
+  function resetValues() {
+    setActiveScenario(standardScenario());
+    setDryDays(referenceCycle.dryDays);
+    setCycleTime(initialCycleTime);
+    setDryTime(initialDryTime);
   }
 
   function chart(key: Metric, note: string, options?: { wide?: boolean; kind?: ChartKind }) {
@@ -281,6 +293,9 @@ export default function DairyLab() {
       panel = <>
         <RationEditor ration={scenario.ration} onUpdate={updateRation}/>
         {temporalTools()}
+        <MilkChart title="Producción de leche según la ración" unit={metrics.milk.unit} {...timeProps} wide
+          series={metricSeries(results, ["milk"], lactationBoundaries)}
+          note="Compara cómo se mueve la curva al editar las cantidades. El modelo didáctico ajusta la producción según la energía y la proteína que la vaca puede consumir."/>
         {chart("intake", "Cantidad estimada de alimento que consume la vaca cada día, descontando el agua.", { wide: true })}
         {chart("protein", "Proteína cruda aportada a partir de la composición de referencia y la cantidad consumida.")}
         {chart("fiber", "Cantidad estimada de fibra en detergente neutro que consume la vaca cada día.")}
@@ -322,8 +337,11 @@ export default function DairyLab() {
       <div className="milk-header"><div><span className="milk-kind">{activeView.label} · Producción animal</span>
         <h1>Producción lechera</h1><p>{descriptions[view]}</p></div><span className="milk-header-icon" aria-hidden="true"><ActiveIcon size={26}/></span></div>
       <div className="milk-toolbar">
-        <label>Escenario activo<select value={scenario.id} onChange={e => setScenarioId(e.target.value)}>
-          {availableScenarios.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name || "Escenario"} · {item.breed}</option>)}</select></label>
+        <div className="milk-active-scenario"><small>Escenario activo</small><strong>{scenario.breed} · {scenario.name}</strong></div>
+        {(view === "overview" || view === "nutrition") &&
+          <button className="milk-action milk-reset" type="button" onClick={resetValues}>
+            <RotateCcw size={16}/>Restablecer valores
+          </button>}
         <button className="milk-action milk-lab-expand" type="button" aria-pressed={labExpanded} onClick={toggleLabFullscreen}>
           {labExpanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}
           {labExpanded ? "Salir de pantalla completa" : "Ampliar laboratorio"}

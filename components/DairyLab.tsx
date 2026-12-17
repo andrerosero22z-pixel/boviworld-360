@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
-  ChevronRight, Droplet, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Sprout,
+  ChevronRight, Droplet, LayoutDashboard, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Sprout,
 } from "lucide-react";
 import MilkChart, { type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
 import { DryLessons, EventLog, ReferenceData, ReproductionLessons } from "./MilkLessons";
@@ -90,8 +90,8 @@ function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (v
   </article>;
 }
 
-function metricSeries(points: Day[], fields: Metric[]): Series[] {
-  return fields.map(key => ({ name: metrics[key].name, color: metrics[key].color, points: points.map(row => ({ x: row.day, y: row[key] })) }));
+function metricSeries(points: Day[], fields: Metric[], boundaries?: readonly number[]): Series[] {
+  return fields.map(key => ({ name: metrics[key].name, color: metrics[key].color, points: points.map(row => ({ x: row.day, y: row[key] })), stepDays: boundaries }));
 }
 
 function pointAt(rows: Day[], day: number) {
@@ -113,6 +113,39 @@ export default function DairyLab() {
   const [day, setDay] = useState(53);
   const [windowSize, setWindowSize] = useState(0);
   const [compact, setCompact] = useState(false);
+  const [labExpanded, setLabExpanded] = useState(false);
+  const labElement = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!labExpanded) return;
+    const panel = labElement.current;
+    let native = document.fullscreenElement === panel;
+    function handleFullscreen() {
+      if (document.fullscreenElement === panel) native = true;
+      else if (native && !document.fullscreenElement) setLabExpanded(false);
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !native && !panel?.querySelector(".milk-dialog[open]")) setLabExpanded(false);
+    }
+    document.addEventListener("fullscreenchange", handleFullscreen);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreen);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [labExpanded]);
+
+  function toggleLabFullscreen() {
+    const panel = labElement.current;
+    if (!panel) return;
+    if (labExpanded) {
+      if (document.fullscreenElement === panel) void document.exitFullscreen().catch(() => {});
+      setLabExpanded(false);
+      return;
+    }
+    setLabExpanded(true);
+    if (document.fullscreenEnabled && panel.requestFullscreen) void panel.requestFullscreen().catch(() => {});
+  }
   const [grouping, setGrouping] = useState(1);
 
   useEffect(() => {
@@ -138,6 +171,7 @@ export default function DairyLab() {
   const results = simulate(scenario);
   const next = daysUntilCalving(scenario);
   const dry = dryOffDay(scenario);
+  const lactationBoundaries = [0, dry, next];
   const lastDay = next + 21;
   const currentDay = clamp(day, firstDay, lastDay);
   const current = pointAt(results, currentDay);
@@ -152,9 +186,9 @@ export default function DairyLab() {
     ...eventRecords.map(item => ({ x: item.day, label: item.type + (item.note ? " · " + item.note : "") })),
   ];
   const bands: Band[] = [
-    { start: firstDay, end: 0, label: "Preparto", color: "#f3ede0" },
-    { start: dry, end: next - 21, label: "Período seco", color: "#e5eee9" },
-    { start: next - 21, end: next, label: "Preparto", color: "#f4eddb" },
+    { start: firstDay, end: 0, label: "Preparto", color: "#f2ead6" },
+    { start: dry, end: next - 21, label: "Período seco", color: "#e3efe6" },
+    { start: next - 21, end: next, label: "Preparto", color: "#f2ead6" },
   ];
   const observed = eventRecords.filter(item => item.measuredMilk !== null);
   const observedSeries: Series[] = observed.length ? [{
@@ -174,7 +208,7 @@ export default function DairyLab() {
 
   function chart(key: Metric, note: string, options?: { wide?: boolean; kind?: ChartKind; measurement?: boolean }) {
     return <MilkChart key={key} title={metrics[key].name} unit={metrics[key].unit} {...timeProps}
-      wide={options?.wide} kind={options?.kind} series={[...metricSeries(results, [key]), ...(options?.measurement ? observedSeries : [])]} note={note}/>;
+      wide={options?.wide} kind={options?.kind} series={[...metricSeries(results, [key], key === "milk" ? lactationBoundaries : undefined), ...(options?.measurement ? observedSeries : [])]} note={note}/>;
   }
 
   function temporalTools() {
@@ -228,14 +262,14 @@ export default function DairyLab() {
         <div className="milk-wide milk-switches" aria-label="Agrupación de leche">{[[1,"Diaria"],[7,"Semanal"],[30,"Cada 30 días"]].map(([value,label]) =>
           <button key={value} type="button" aria-pressed={value === grouping} onClick={() => setGrouping(Number(value))}>{label}</button>)}</div>
         <MilkChart title={grouping === 1 ? "Producción diaria" : "Promedio de leche por intervalo"} unit="kg/día" {...timeProps} wide
-          series={[...metricSeries(grouped, ["milk"]), ...(grouping === 1 ? observedSeries : [])]}
+          series={[...metricSeries(grouped, ["milk"], grouping === 1 ? lactationBoundaries : undefined), ...(grouping === 1 ? observedSeries : [])]}
           note="La altura y el momento del pico pueden modificarse de forma independiente. La persistencia describe cuánto rendimiento conserva la vaca después del pico."/>
         {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area" })}
         <article className="milk-card milk-lesson">
           <h3>Referencia de 305 días</h3><p className="milk-big-value">{formatValue(pointAt(results, 304).total)} <span>kg</span></p>
           <p>Suma simulada de los primeros 305 días, con producción cero desde el secado si ocurre antes.</p>
         </article>
-        <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"])}
+        <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"], lactationBoundaries)}
           note="Estimación por la cantidad de leche en kg y porcentajes de ejemplo del escenario. La composición de una muestra individual varía durante la lactancia."/>
       </>;
       break;
@@ -274,14 +308,18 @@ export default function DairyLab() {
       break;
   }
 
-  return <section className="milk-lab">
+  return <section className={"milk-lab" + (labExpanded ? " milk-lab-viewport" : "")} ref={labElement}>
     <aside className={"milk-sidebar" + (compact ? " milk-compact" : "")}>
       <div className="milk-sidebar-head"><span>Laboratorio lechero</span>
         <button className="milk-icon" type="button" aria-expanded={!compact} aria-label={compact ? "Expandir menú" : "Plegar menú"} onClick={() => setCompact(!compact)}>
           {compact ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
         </button></div>
       <nav aria-label="Secciones de producción lechera">{views.map(({ id, label, icon: Icon }) =>
-        <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => { setView(id); window.scrollTo({ top: 0, behavior: "instant" }); }} title={label}>
+        <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => {
+          setView(id);
+          if (labExpanded) labElement.current?.scrollTo({ top: 0, behavior: "instant" });
+          else window.scrollTo({ top: 0, behavior: "instant" });
+        }} title={label}>
           <Icon size={18}/><span>{label}</span>
         </button>)}</nav>
       <a href="#inicio" className="milk-sidebar-home"><ArrowRight size={16}/><span>Volver a inicio</span></a>
@@ -293,6 +331,10 @@ export default function DairyLab() {
         <label>Escenario activo<select value={scenario.id} onChange={e => setScenarioId(e.target.value)}>
           {scenarios.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name || "Escenario"} · {item.breed}</option>)}</select></label>
         <span className="milk-data-label">{view === "data" ? "Datos de referencia" : view === "health" ? "Simulación y observaciones" : "Simulación educativa"}</span>
+        <button className="milk-action milk-lab-expand" type="button" aria-pressed={labExpanded} onClick={toggleLabFullscreen}>
+          {labExpanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}
+          {labExpanded ? "Salir de pantalla completa" : "Ampliar laboratorio"}
+        </button>
       </div>
       {!savedLocally && <p className="milk-empty" role="status">El navegador no pudo guardar los cambios de la sesión.</p>}
       <div className="milk-grid" key={view}>{panel}</div>

@@ -66,15 +66,6 @@
 .milk-toolbar { gap: 11px 16px; margin-bottom: 15px; }
 .milk-toolbar label { display: flex; gap: 8px; align-items: center; font-size: .85rem; font-weight: 700; }
 .milk-toolbar select { max-width: min(330px, 61vw); }
-.milk-data-label {
-  border: 1px solid #c3d8cc;
-  padding: 3px 9px;
-  font-size: .73rem;
-  font-weight: 700;
-  border-radius: 20px;
-  background: #e7f1e9;
-  color: #305c46;
-}
 .milk-action, .milk-icon, .milk-switches button, .milk-time-marks button {
   display: inline-flex;
   align-items: center;
@@ -160,7 +151,6 @@
 .milk-time-marks span { opacity: .85; }
 .milk-summary-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 3px 0; }
 .milk-summary-heading h3 { font-size: 1.2rem; }
-.milk-event-form label { display: grid; gap: 4px; font-size: .81rem; font-weight: 650; }
 .milk-explain summary { font-weight: 700; font-size: .88rem; }
 .milk-slider { display: grid; gap: 4px; margin: 12px 0; font-size: .82rem; }
 .milk-slider > span { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -175,41 +165,17 @@
 .milk-table th { font-weight: 680; }
 .milk-table thead { background: #edf3ec; }
 .milk-table input { max-width: 90px; }
-.milk-ration-bar, .milk-dry-track { display: flex; border-radius: 6px; overflow: hidden; background: #e5ece3; margin: 12px 0 7px; }
+.milk-ration-bar { display: flex; border-radius: 6px; overflow: hidden; background: #e5ece3; margin: 12px 0 7px; }
 .milk-ration-bar { min-height: 12px; }
 .milk-ration-legend { display: flex; flex-wrap: wrap; gap: 3px 13px; color: var(--milk-muted); font-size: .78rem; }
-.milk-ration-legend span { display: inline-flex; align-items: center; gap: 4px; }
-.milk-estrus { margin: 17px 0 12px; }
-.milk-estrus-track { position: relative; display: grid; grid-template-columns: 10fr 18fr 22fr; border-radius: 6px; min-height: 48px; }
-.milk-estrus-track button { padding: 5px; font-weight: 700; line-height: 1.16; font-size: .86rem; }
-.milk-estrus-track button:first-child { border-radius: 6px 0 0 6px; }
-.milk-estrus-track button:nth-child(3) { border-radius: 0 6px 6px 0; }
-.milk-estrus-track .before { background: #e9e7ca; }
-.milk-estrus-track .standing { background: #bfe0cc; }
-.milk-estrus-track .after { background: #ddede2; }
-.milk-estrus-track button[aria-pressed=true] { box-shadow: inset 0 -4px 0 #28684d; }
-.milk-estrus-track i { position: absolute; height: 48px; width: 2px; background: #1b503b; pointer-events: none; }
-.milk-hour-axis { display: grid; grid-template-columns: 10fr 18fr 22fr auto; color: var(--milk-muted); font-size: .75rem; }
+.milk-ration-legend li { display: inline-flex; align-items: center; gap: 4px; }
 .milk-detail { background: #eef4ec; border-left: 3px solid #6c9e80; padding: 9px 11px; margin: 10px 0; }
 .milk-detail p { color: var(--milk-muted); }
 .milk-time-table > div { padding: 7px 0; border-bottom: 1px solid var(--milk-line); }
 .milk-time-table dt { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .milk-time-table dd { margin: 3px 0 0; color: var(--milk-muted); }
-.milk-dry-track > div { padding: 8px 5px; text-align: center; font-size: .74rem; line-height: 1.2; white-space: nowrap; }
-.milk-dry-track > div:first-child { background: #28684d; color: white; }
-.milk-dry-track > div:last-child { flex: 1; background: #dfe9d5; }
-.milk-milestones { display: flex; flex-wrap: wrap; gap: 10px 25px; margin-top: 12px; }
-.milk-milestones small, .milk-milestones strong { display: block; }
-.milk-milestones small { color: var(--milk-muted); }
 .milk-explain { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--milk-line); }
 .milk-explain p { margin-top: 7px; }
-.milk-event-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 10px; }
-.milk-event-note { grid-column: span 2; }
-.milk-event-list { list-style: none; margin: 12px 0 0; padding: 0; }
-.milk-event-list li { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--milk-line); padding: 6px 0; gap: 5px; }
-.milk-event-list li > button:first-child { text-align: left; padding: 4px; }
-.milk-event-list li > button:hover { background: #eef4ec; }
-.milk-event-list small, .milk-event-list span { display: block; overflow-wrap: anywhere; }
 .milk-empty { padding: 10px; color: var(--milk-muted); font-size: .84rem; }
 .paths .cards:has(.produccion) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
@@ -236,8 +202,6 @@
   .milk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .milk-kpis > div { padding: 9px; }
   .milk-export summary span { display: none; }
-  .milk-event-form { grid-template-columns: minmax(0, 1fr); }
-  .milk-event-note { grid-column: auto; }
   .paths .cards:has(.produccion) { grid-template-columns: 1fr; }
 }
 @media print {
@@ -369,4 +333,33 @@ body:has(.milk-dialog[open], .milk-lab-viewport) { overflow: hidden; }
   .milk-chart-viewer { display: block; height: auto; overflow: visible; padding: 0; }
   .milk-chart-viewer .milk-plot { height: 58vh; }
   .milk-viewer-slider, .milk-lab-expand { display: none !important; }
+}
+
+.milk-learning { padding: clamp(15px, 2vw, 28px); }
+.milk-learning > h3, .milk-ration-editor > h3 { font-size: clamp(1.45rem, 2vw, 2rem); margin: 0; }
+.milk-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 17px 0 0; padding: 0; list-style: none; }
+.milk-steps li { border: 1px solid #d8e4da; background: #f3f7f0; border-radius: 9px; padding: 16px; }
+.milk-steps li:nth-child(2) { background: #e8f2e8; border-color: #b7d1bb; }
+.milk-steps li > span { color: #35684f; font-size: .8rem; font-weight: 750; }
+.milk-steps h4, .milk-dry-planner h4, .milk-ration-shares h4 { margin: 5px 0 6px; line-height: 1.3; font-size: 1.07rem; }
+.milk-steps p, .milk-dry-planner p { color: var(--milk-muted); font-size: .91rem; }
+.milk-dry-planner { border-top: 1px solid var(--milk-line); padding-top: 15px; margin-top: 19px; }
+.milk-dry-planner .milk-slider { max-width: 670px; }
+.milk-dry-planner .milk-cycle-summary { color: #244c39; }
+.milk-ration-editor { padding: clamp(16px, 2.25vw, 32px); }
+.milk-ration-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.milk-ration-totals > div { padding: 12px 15px; background: #eff5ed; border: 1px solid #d7e7d8; border-radius: 8px; }
+.milk-ration-totals dt { font-size: .84rem; color: var(--milk-muted); }
+.milk-ration-totals dd { font-size: clamp(1.25rem, 2.3vw, 1.8rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.milk-ration-totals dd span { font-size: .79rem; color: var(--milk-muted); }
+.milk-ration-editor .milk-table { min-width: 700px; font-size: .92rem; }
+.milk-ration-editor .milk-table th, .milk-ration-editor .milk-table td { padding: 12px; }
+.milk-ration-editor .milk-table th small { display: block; color: var(--milk-muted); font-weight: 450; line-height: 1.3; margin-top: 3px; }
+.milk-ration-editor .milk-table input { width: 95px; min-height: 42px; font-size: .96rem; }
+.milk-ration-shares { margin-top: 17px; }
+.milk-ration-legend { margin: 0 0 14px; padding: 0; list-style: none; }
+@media (max-width: 730px) {
+  .milk-steps { grid-template-columns: 1fr; gap: 7px; }
+  .milk-ration-totals { grid-template-columns: 1fr; gap: 6px; }
+  .milk-ration-totals > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 }

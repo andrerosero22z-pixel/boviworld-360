@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft,
+  Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronLeft,
   ChevronRight, Droplet, LayoutDashboard, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Sprout,
 } from "lucide-react";
 import MilkChart, { type Band, type ChartKind, type Marker, type Series } from "./MilkChart";
-import { DryLessons, EventLog, ReferenceData, ReproductionLessons } from "./MilkLessons";
+import { DryLessons, ReferenceData, ReproductionLessons } from "./MilkLessons";
 import {
   calendarDate, clamp, daysUntilCalving, dryOffDay, formatValue, ingredientKeys,
   ingredients, initialScenarios, metrics, milkKilogramsToLiters, phaseName, rationProfile, simulate,
-  type Day, type Metric, type MilkEvent, type Scenario,
+  type Day, type Metric, type Scenario,
 } from "./milkModel";
 
 const views = [
@@ -19,7 +19,6 @@ const views = [
   { id: "nutrition", label: "Nutrición", icon: Sprout },
   { id: "reproduction", label: "Reproducción", icon: Activity },
   { id: "dry", label: "Secado", icon: CalendarDays },
-  { id: "health", label: "Salud y registros", icon: ChartNoAxesCombined },
   { id: "data", label: "Datos de referencia", icon: BookOpen },
 ] as const;
 type View = typeof views[number]["id"];
@@ -27,10 +26,9 @@ type View = typeof views[number]["id"];
 const descriptions: Record<View, string> = {
   overview: "Sigue la lactancia, el consumo y el peso de una vaca virtual desde el preparto hasta la siguiente lactancia.",
   production: "Explora cómo el pico y la persistencia cambian el rendimiento diario y acumulado.",
-  nutrition: "Compara ingredientes, materia seca y el balance de energía durante la lactancia.",
-  reproduction: "Relaciona el comportamiento durante el celo con la ovulación, las hormonas y el calendario reproductivo.",
-  dry: "Mueve el inicio del período seco y revisa el calendario del siguiente parto.",
-  health: "Ubica acontecimientos en la curva y contrasta el rendimiento simulado con tus observaciones.",
+  nutrition: "Arma la ración y descubre cuánta materia seca, proteína y fibra aporta cada alimento.",
+  reproduction: "Identifica las señales del celo y descubre cómo se relacionan con las hormonas y la ovulación.",
+  dry: "Sigue las etapas desde el último ordeño hasta el siguiente parto.",
   data: "Consulta los tiempos de referencia de la lactancia, el secado y la reproducción.",
 };
 
@@ -53,39 +51,53 @@ function RationEditor({ scenario, onUpdate }: { scenario: Scenario; onUpdate: (v
   const [after, setAfter] = useState(false);
   const ration = after ? scenario.changedRation : scenario.ration;
   const profile = rationProfile(ration);
-  return <article className="milk-card milk-wide milk-lesson">
-    <span className="milk-kind">Oferta de alimento</span><h3>Composición de la ración</h3>
-    <div className="milk-switches" aria-label="Ración a editar">
+  const offered = ingredientKeys.reduce((amount, key) => amount + ration[key], 0);
+  const rationItems = ingredientKeys.filter(key => ration[key] > 0);
+  return <article className="milk-card milk-wide milk-lesson milk-ration-editor">
+    <h3>Composición de la ración</h3>
+    <p>Ajusta cuánto alimento se ofrece al día. La materia seca es lo que queda del alimento cuando se quita el agua.</p>
+    <div className="milk-switches" role="group" aria-label="Ración a editar">
       <button type="button" aria-pressed={!after} onClick={() => setAfter(false)}>Ración inicial</button>
-      <button type="button" aria-pressed={after} onClick={() => setAfter(true)}>Ración posterior</button>
+      <button type="button" aria-pressed={after} onClick={() => setAfter(true)}>Ración después del cambio</button>
     </div>
-    {after && <Slider label="Día del cambio (0 = sin cambio)" value={scenario.changeDay} min={0}
+    {after && <Slider label="Día del cambio de ración (0 = sin cambio)" value={scenario.changeDay} min={0}
       max={Math.min(250, dryOffDay(scenario) - 1)} onChange={changeDay => onUpdate({ changeDay })}/>}
+    <dl className="milk-ration-totals">
+      <div><dt>Alimento ofrecido, con su agua</dt><dd>{formatValue(offered, 1)} <span>kg/día</span></dd></div>
+      <div><dt>Materia seca ofrecida</dt><dd>{formatValue(profile.dm, 1)} <span>kg MS/día</span></dd></div>
+      <div><dt>Proteína cruda ofrecida</dt><dd>{formatValue(profile.protein, 1)} <span>kg/día</span></dd></div>
+    </dl>
     <div className="milk-table-wrap"><table className="milk-table">
-      <thead><tr><th>Alimento</th><th>Oferta (kg fresco/día)</th><th>MS (%)</th><th>Proteína (% MS)</th><th>FDN (% MS)</th><th>ENL (Mcal/kg MS)</th></tr></thead>
+      <thead><tr>
+        <th scope="col">Alimento</th>
+        <th scope="col">Cantidad ofrecida <small>kg/día, incluida el agua del alimento</small></th>
+        <th scope="col">Materia seca <small>% del alimento</small></th>
+        <th scope="col">Proteína cruda <small>% de la materia seca</small></th>
+        <th scope="col">Fibra en detergente neutro <small>% de la materia seca</small></th>
+        <th scope="col">Energía neta de lactancia <small>Mcal/kg de materia seca</small></th>
+      </tr></thead>
       <tbody>{ingredientKeys.map(key => {
         const item = ingredients[key];
         return <tr key={key}><th scope="row">{item.name}</th>
-          <td><input aria-label={item.name + " en kg fresco por día"} type="number" step=".5" min={0} max={80}
+          <td><input aria-label={"Cantidad de " + item.name.toLowerCase() + " ofrecida en kg por día"} type="number" step=".5" min={0} max={80}
             value={ration[key]} onChange={e => {
               const updated = { ...ration, [key]: clamp(Number(e.target.value), 0, 80) };
               if (after) onUpdate({ changedRation: updated }); else onUpdate({ ration: updated });
             }}/></td>
-          <td>{formatValue(item.dm * 100, 0)}</td><td>{formatValue(item.protein * 100, 1)}</td>
+          <td>{formatValue(item.dm * 100)}</td><td>{formatValue(item.protein * 100, 1)}</td>
           <td>{formatValue(item.fiber * 100, 1)}</td><td>{formatValue(item.energy, 2)}</td></tr>;
       })}</tbody>
     </table></div>
-    <div className="milk-ration-bar" aria-label="Proporciones de materia seca de los ingredientes">
-      {profile.dm > 0 && ingredientKeys.filter(key => ration[key] > 0).map(key => {
-        const share = ration[key] * ingredients[key].dm / profile.dm * 100;
-        return <span key={key} style={{ flexBasis: share + "%", background: ingredients[key].color }}
-          title={ingredients[key].name + " · " + formatValue(share, 1) + " % de la MS"}/>;
-      })}
-    </div>
-    <div className="milk-ration-legend">{ingredientKeys.filter(key => ration[key] > 0).map(key => <span key={key}>
-      <i style={{ background: ingredients[key].color }}/>{ingredients[key].name} {formatValue(ration[key] * ingredients[key].dm / profile.dm * 100, 0)} %
-    </span>)}</div>
-    <p>Oferta total de {formatValue(profile.dm, 1)} kg MS/día y {formatValue(profile.energy, 1)} Mcal/día de energía neta de lactancia. MS es materia seca y FDN es fibra detergente neutro.</p>
+    {profile.dm > 0 && <section className="milk-ration-shares">
+      <h4>¿Qué aporta cada alimento a la materia seca?</h4>
+      <div className="milk-ration-bar" aria-hidden="true">{rationItems.map(key =>
+        <span key={key} style={{ flexBasis: ration[key] * ingredients[key].dm / profile.dm * 100 + "%", background: ingredients[key].color }}/>)}
+      </div>
+      <ul className="milk-ration-legend">{rationItems.map(key => <li key={key}>
+        <i style={{ background: ingredients[key].color }}/>{ingredients[key].name} <strong>{formatValue(ration[key] * ingredients[key].dm / profile.dm * 100, 1)} %</strong>
+      </li>)}</ul>
+    </section>}
+    <p className="milk-chart-note">La fibra en detergente neutro mide la fracción fibrosa de las paredes celulares de las plantas. La energía neta de lactancia expresa la energía del alimento disponible para producir leche. Los valores de la tabla son de referencia.</p>
     <a href="#anatomia/digestivo" className="milk-source">Explorar rumen y retículo en Anatomía<ArrowUpRight size={14}/></a>
   </article>;
 }
@@ -115,7 +127,7 @@ export default function DairyLab() {
   const [view, setView] = useState<View>("overview");
   const [scenarios, setScenarios] = useState(initialScenarios);
   const [scenarioId, setScenarioId] = useState("A");
-  const [records, setRecords] = useState<MilkEvent[]>([]);
+  const savedData = useRef<Record<string, unknown>>({});
   const [loaded, setLoaded] = useState(false);
   const [savedLocally, setSavedLocally] = useState(true);
   const [day, setDay] = useState(53);
@@ -159,9 +171,14 @@ export default function DairyLab() {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
-        const parsed = JSON.parse(stored) as { scenarios?: Scenario[]; records?: MilkEvent[] };
-        if (parsed.scenarios?.length && parsed.scenarios.every(item => item.ration && item.changedRation && item.id)) setScenarios(parsed.scenarios);
-        if (Array.isArray(parsed.records)) setRecords(parsed.records);
+        const parsed = JSON.parse(stored) as Record<string, unknown> & { scenarios?: Scenario[] };
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          savedData.current = parsed;
+          if (Array.isArray(parsed.scenarios)) {
+            const valid = parsed.scenarios.filter(item => item?.ration && item.changedRation && item.id);
+            if (valid.some(item => item.id !== "C" && item.id !== "D")) setScenarios(valid);
+          }
+        }
       }
     } catch { setSavedLocally(false); }
     setLoaded(true);
@@ -170,11 +187,12 @@ export default function DairyLab() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ scenarios, records }));
+      localStorage.setItem(storageKey, JSON.stringify({ ...savedData.current, scenarios }));
     } catch { setSavedLocally(false); }
-  }, [loaded, scenarios, records]);
+  }, [loaded, scenarios]);
 
-  const scenario = scenarios.find(item => item.id === scenarioId) ?? scenarios[0];
+  const availableScenarios = scenarios.filter(item => item.id !== "C" && item.id !== "D");
+  const scenario = availableScenarios.find(item => item.id === scenarioId) ?? availableScenarios[0];
   const results = simulate(scenario);
   const next = daysUntilCalving(scenario);
   const dry = dryOffDay(scenario);
@@ -186,22 +204,15 @@ export default function DairyLab() {
   const total = pointAt(results, next - 1).total;
   const windowStart = windowSize ? clamp(currentDay - Math.floor(windowSize / 2), firstDay, lastDay - windowSize) : firstDay;
   const domain = [windowStart, windowSize ? windowStart + windowSize : lastDay] as const;
-  const eventRecords = records.filter(item => item.scenario === scenario.id);
   const markers: Marker[] = [
     { x: 0, label: "Parto y calostro" }, { x: peak.day, label: "Pico de leche" }, { x: scenario.conception, label: "Concepción simulada" },
     { x: dry, label: "Secado" }, { x: next, label: "Siguiente parto estimado" },
-    ...eventRecords.map(item => ({ x: item.day, label: item.type + (item.note ? " · " + item.note : "") })),
   ];
   const bands: Band[] = [
     { start: firstDay, end: 0, label: "Preparto", color: "#f2ead6" },
     { start: dry, end: next - 21, label: "Período seco", color: "#e3efe6" },
     { start: next - 21, end: next, label: "Preparto", color: "#f2ead6" },
   ];
-  const observed = eventRecords.filter(item => item.measuredMilk !== null);
-  const observedSeries: Series[] = observed.length ? [{
-    name: "Leche observada", color: "#9a5028", mark: true,
-    points: observed.map(item => ({ x: item.day, y: milkKilogramsToLiters(item.measuredMilk ?? 0) })),
-  }] : [];
   const timeProps = { xLabel: "Día desde el parto", domain, markers, bands, selected: currentDay, onSelect: setDay };
 
   function update(values: Partial<Scenario>) {
@@ -213,9 +224,9 @@ export default function DairyLab() {
     }));
   }
 
-  function chart(key: Metric, note: string, options?: { wide?: boolean; kind?: ChartKind; measurement?: boolean }) {
+  function chart(key: Metric, note: string, options?: { wide?: boolean; kind?: ChartKind }) {
     return <MilkChart key={key} title={metrics[key].name} unit={metrics[key].unit} {...timeProps}
-      wide={options?.wide} kind={options?.kind} series={[...metricSeries(results, [key], key === "milk" ? lactationBoundaries : undefined), ...(options?.measurement ? observedSeries : [])]} note={note}/>;
+      wide={options?.wide} kind={options?.kind} series={metricSeries(results, [key], key === "milk" ? lactationBoundaries : undefined)} note={note}/>;
   }
 
   function temporalTools() {
@@ -251,18 +262,17 @@ export default function DairyLab() {
         </div>
         {temporalTools()}
         <section className="milk-wide milk-summary-heading"><h3>Ciclo productivo completo</h3></section>
-        {chart("milk", "La producción sube tras el parto, alcanza el pico y desciende hasta el secado. La zona sombreada al final del ciclo muestra el período seco y el preparto.", { wide: true, measurement: true })}
+        {chart("milk", "La producción sube tras el parto, alcanza el pico y desciende hasta el secado. La zona sombreada al final del ciclo muestra el período seco y el preparto.", { wide: true })}
         {chart("intake", "El consumo aumenta durante las primeras semanas. Su trayectoria se retrasa frente a la curva de leche en el escenario base.")}
         {chart("weight", "El perfil ilustra la movilización de reservas al comienzo de la lactancia y su recuperación gradual.")}
-        {chart("condition", "La condición corporal representa las reservas del animal en una escala de 1 a 5.")}
-        {chart("balance", "Diferencia simulada entre la energía aportada y la demanda. Los valores por debajo de cero ilustran un déficit.")}
+        {chart("condition", "La condición corporal representa las reservas del animal en una escala de 1 a 5.", { wide: true })}
       </>;
       break;
     case "production": {
       panel = <>
         {temporalTools()}
         <MilkChart title="Producción diaria" unit={metrics.milk.unit} {...timeProps} wide
-          series={[...metricSeries(results, ["milk"], lactationBoundaries), ...observedSeries]}
+          series={metricSeries(results, ["milk"], lactationBoundaries)}
           note="El pico indica cuándo se obtiene el mayor volumen diario. La persistencia describe cuánto se mantiene el rendimiento después del pico."/>
         {chart("total", "Suma de la leche simulada del primer ciclo. El total se mantiene durante el período seco.", { kind: "area", wide: true })}
         <MilkChart title="Componentes producidos" unit="kg/día" {...timeProps} wide series={metricSeries(results, ["fatYield","proteinYield"], lactationBoundaries)}
@@ -272,14 +282,11 @@ export default function DairyLab() {
     }
     case "nutrition":
       panel = <>
+        <RationEditor key={scenario.id} scenario={scenario} onUpdate={update}/>
         {temporalTools()}
-        <MilkChart title="Aporte y demanda de energía" unit="Mcal/día" {...timeProps} wide series={metricSeries(results, ["energy","demand"])}
-          note="El balance es el aporte de la ración consumida menos una demanda simplificada de mantenimiento, leche y gestación avanzada. El exceso o déficit es ilustrativo."/>
-        {chart("balance", "Un balance negativo indica que el aporte simulado queda por debajo de la demanda del escenario.")}
-        {chart("intake", "La oferta se convierte a materia seca por ingrediente. El consumo ilustrativo se limita según el momento del ciclo y el peso.")}
-        <RationEditor scenario={scenario} onUpdate={update}/>
+        {chart("intake", "Cantidad estimada de alimento que consume la vaca cada día, descontando el agua.", { wide: true })}
         {chart("protein", "Proteína cruda aportada a partir de la composición de referencia y la cantidad consumida.")}
-        {chart("fiber", "Fibra detergente neutro aportada. Ayuda a describir el aporte fibroso de la dieta.")}
+        {chart("fiber", "Cantidad estimada de fibra en detergente neutro que consume la vaca cada día.")}
         {chart("efficiency", "Kilogramos de leche por kilogramo de materia seca consumida.")}
         {chart("cost", "Costo ilustrativo del alimento consumido. Los precios usados son supuestos en USD por kg fresco.")}
       </>;
@@ -292,12 +299,6 @@ export default function DairyLab() {
         {chart("milk", "El cese del ordeño lleva la producción simulada a cero desde el secado hasta el siguiente parto.", { wide: true })}
         {chart("intake", "Perfil de consumo de la vaca seca y las primeras semanas de la nueva lactancia.")}
         {chart("condition", "Evolución ilustrativa de la condición corporal alrededor del secado y el parto.")}</>;
-      break;
-    case "health":
-      panel = <>{temporalTools()}
-        {chart("milk", "Las líneas verticales señalan acontecimientos y los puntos muestran registros introducidos. Los acontecimientos sanitarios no modifican automáticamente la simulación.", { wide: true, measurement: true })}
-        <EventLog key={scenario.id} scenario={scenario} records={eventRecords} selectDay={setDay}
-          onAdd={event => setRecords(previous => [...previous, event])} onRemove={id => setRecords(previous => previous.filter(item => item.id !== id))}/></>;
       break;
     case "data":
       panel = <ReferenceData/>;
@@ -325,8 +326,7 @@ export default function DairyLab() {
         <h1>Producción lechera</h1><p>{descriptions[view]}</p></div></div>
       <div className="milk-toolbar">
         <label>Escenario activo<select value={scenario.id} onChange={e => setScenarioId(e.target.value)}>
-          {scenarios.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name || "Escenario"} · {item.breed}</option>)}</select></label>
-        <span className="milk-data-label">{view === "data" ? "Datos de referencia" : view === "health" ? "Simulación y observaciones" : "Simulación educativa"}</span>
+          {availableScenarios.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name || "Escenario"} · {item.breed}</option>)}</select></label>
         <button className="milk-action milk-lab-expand" type="button" aria-pressed={labExpanded} onClick={toggleLabFullscreen}>
           {labExpanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}
           {labExpanded ? "Salir de pantalla completa" : "Ampliar laboratorio"}

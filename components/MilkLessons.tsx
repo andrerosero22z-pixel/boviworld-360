@@ -1,19 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import MilkChart from "./MilkChart";
-import {
-  calendarDate, daysUntilCalving, dryOffDay, eventTypes,
-  formatValue, milkKilogramsToLiters, milkLitersToKilograms, type MilkEvent, type Scenario,
-} from "./milkModel";
-
-const estrousPhases = [
-  { start: -10, end: 0, label: "Antes del celo", className: "before",
-    text: "Puede aumentar la actividad. La vaca olfatea, se acerca a otras vacas o intenta montarlas. Estas señales ayudan a observarla con más atención." },
-  { start: 0, end: 18, label: "Celo de pie", className: "standing",
-    text: "El signo más característico es quedarse quieta al recibir una monta. La duración cambia entre animales. En este esquema se toman 18 horas como referencia." },
-  { start: 18, end: 40, label: "Después del celo", className: "after",
-    text: "Deja de aceptar la monta. En este ejemplo la ovulación se ubica aproximadamente entre las horas 28 y 30, unas 10–12 horas después del final del celo." },
-] as const;
+import { calendarDate, daysUntilCalving, dryOffDay, type Scenario } from "./milkModel";
 
 const reproductiveTiming = {
   Horas: [
@@ -64,26 +51,25 @@ function HormoneChart() {
 }
 
 export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
-  const [hour, setHour] = useState(8);
   const [scale, setScale] = useState<keyof typeof reproductiveTiming>("Horas");
-  const current = estrousPhases.find(phase => hour >= phase.start && hour < phase.end) ?? estrousPhases[2];
   return <>
-    <article className="milk-card milk-wide milk-lesson">
-      <div className="milk-card-head"><h3>Línea temporal del celo bovino</h3></div>
-      <p>La hora 0 representa el inicio del celo de pie. Recorre el cronograma para identificar qué signos se pueden observar antes y después.</p>
-      <div className="milk-estrus">
-        <div className="milk-estrus-track">
-          {estrousPhases.map(phase => <button type="button" key={phase.label} className={phase.className}
-            aria-pressed={current.label === phase.label} onClick={() => setHour(Math.round((phase.start + phase.end) / 2))}
-          >{phase.label}</button>)}
-          <i aria-hidden="true" style={{ left: (hour + 10) * 2 + "%" }}/>
-        </div>
-        <div className="milk-hour-axis"><span>−10 h</span><span>0 h</span><span>18 h</span><span>40 h</span></div>
-        <label className="milk-slider"><span>Hora respecto al inicio del celo <strong>{hour} h</strong></span>
-          <input type="range" min={-10} max={40} step={1} value={hour} onChange={e => setHour(Number(e.target.value))}/>
-        </label>
-      </div>
-      <div className="milk-detail"><strong>{hour >= 28 && hour <= 30 ? "Ovulación aproximada" : current.label}</strong><p>{current.text}</p></div>
+    <article className="milk-card milk-wide milk-lesson milk-learning">
+      <h3>Cómo reconocer el celo paso a paso</h3>
+      <p>La primera monta que la vaca acepta marca el inicio del celo. Los tiempos son aproximados.</p>
+      <ol className="milk-steps">
+        <li>
+          <span>1 · Antes del celo</span><h4>Se mueve y busca a otras vacas</h4>
+          <p>Unas 6–10 horas antes pueden aparecer señales como caminar más, olfatear a otras vacas o intentar montarlas.</p>
+        </li>
+        <li>
+          <span>2 · Durante el celo</span><h4>Se queda quieta al recibir una monta</h4>
+          <p>Este es el signo más claro. Las 18 horas de celo son una duración de ejemplo que puede variar entre vacas.</p>
+        </li>
+        <li>
+          <span>3 · Después del celo</span><h4>Deja de aceptar la monta</h4>
+          <p>La ovulación puede ocurrir unas 10–12 horas después de que termina el celo de pie. En ese momento el ovario libera un óvulo.</p>
+        </li>
+      </ol>
     </article>
     <HormoneChart/>
     <article className="milk-card milk-wide milk-lesson">
@@ -102,77 +88,34 @@ export function ReproductionLessons({ scenario }: { scenario: Scenario }) {
   </>;
 }
 
-const dryStages = [
-  { title: "Secado", text: "El último ordeño marca el fin de la lactancia del ejemplo. La glándula mamaria comienza a adaptarse al cese del ordeño." },
-  { title: "Período seco", text: "Durante el período seco ocurre la involución mamaria y se prepara la siguiente lactancia. Se vigilan la alimentación, la condición corporal y la salud de la ubre." },
-  { title: "Preparto", text: "En las últimas tres semanas se intensifican los cambios de la transición. En esta etapa se forma el calostro y continúa el desarrollo fetal." },
-  { title: "Nuevo parto", text: "Comienza una nueva lactancia. El calostro aporta inmunoglobulinas al ternero y la demanda energética de la madre aumenta." },
-];
-
 export function DryLessons({ scenario, onChange }: { scenario: Scenario; onChange: (days: number) => void }) {
-  const [stage, setStage] = useState(0);
   const next = daysUntilCalving(scenario);
   const dry = dryOffDay(scenario);
-  const lactationShare = dry / next * 100;
-  return <article className="milk-card milk-wide milk-lesson">
+  return <article className="milk-card milk-wide milk-lesson milk-learning">
     <h3>Del último ordeño al siguiente parto</h3>
-    <p>Ajusta la duración del período seco y observa dónde cambia el último ordeño con la fecha estimada de parto fija.</p>
-    <label className="milk-slider"><span>Duración del período seco <strong>{scenario.dryDays} días</strong></span>
-      <input type="range" min={30} max={90} step={5} value={scenario.dryDays} onChange={e => onChange(Number(e.target.value))}/>
-    </label>
-    <div className="milk-dry-track" aria-label={dry + " días de lactancia y " + scenario.dryDays + " días de período seco"}>
-      <div style={{ width: lactationShare + "%" }}>Lactancia · {dry} d</div><div>Seco · {scenario.dryDays} d</div>
+    <p>El secado es el momento en que se deja de ordeñar a la vaca. El período seco es el tiempo que pasa desde ese momento hasta el siguiente parto.</p>
+    <ol className="milk-steps">
+      <li>
+        <span>1 · Día {dry} del ciclo</span><h4>Termina el ordeño</h4>
+        <p>La lactancia del ejemplo termina el {calendarDate(scenario.calving, dry)}. A partir de ese día, la gráfica muestra cero litros ordeñados.</p>
+      </li>
+      <li>
+        <span>2 · {scenario.dryDays} días sin ordeño</span><h4>La ubre se prepara</h4>
+        <p>El tejido mamario se renueva. En las últimas semanas antes del parto, la vaca forma el calostro para su cría.</p>
+      </li>
+      <li>
+        <span>3 · Día {next} del ciclo</span><h4>Empieza una nueva lactancia</h4>
+        <p>El siguiente parto se estima para el {calendarDate(scenario.calving, next)}. La primera secreción de la ubre es el calostro.</p>
+      </li>
+    </ol>
+    <div className="milk-dry-planner">
+      <h4>Prueba con otro período seco</h4>
+      <p>Si aumentas los días sin ordeño, el secado empieza antes. La fecha estimada del siguiente parto sigue fija en este ejercicio.</p>
+      <label className="milk-slider"><span>Días sin ordeño <strong>{scenario.dryDays} días</strong></span>
+        <input type="range" min={30} max={90} step={5} value={scenario.dryDays} onChange={e => onChange(Number(e.target.value))}/>
+      </label>
+      <p className="milk-cycle-summary">Lactancia de <strong>{dry} días</strong> · Período seco de <strong>{scenario.dryDays} días</strong></p>
     </div>
-    <div className="milk-milestones">
-      <div><small>Parto inicial</small><strong>{calendarDate(scenario.calving, 0)}</strong></div>
-      <div><small>Inicio del secado</small><strong>Día {dry} · {calendarDate(scenario.calving, dry)}</strong></div>
-      <div><small>Siguiente parto estimado</small><strong>Día {next} · {calendarDate(scenario.calving, next)}</strong></div>
-    </div>
-    <div className="milk-switches" aria-label="Etapas del período seco">
-      {dryStages.map((item, i) => <button type="button" key={item.title} aria-pressed={i === stage} onClick={() => setStage(i)}>{item.title}</button>)}
-    </div>
-    <div className="milk-detail"><strong>{dryStages[stage].title}</strong><p>{dryStages[stage].text}</p></div>
-  </article>;
-}
-
-export function EventLog({ scenario, records, selectDay, onAdd, onRemove }: {
-  scenario: Scenario; records: MilkEvent[]; selectDay: (day: number) => void;
-  onAdd: (event: MilkEvent) => void; onRemove: (id: string) => void;
-}) {
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const day = Number(fields.get("day"));
-    const measured = String(fields.get("measured") ?? "");
-    const type = String(fields.get("type")) as MilkEvent["type"];
-    if (!eventTypes.includes(type) || !Number.isInteger(day) || day < -21 || day > daysUntilCalving(scenario) + 21) return;
-    onAdd({
-      id: crypto.randomUUID(), scenario: scenario.id, day, type,
-      note: String(fields.get("note")).trim(), measuredMilk: measured ? milkLitersToKilograms(Number(measured)) : null,
-    });
-    selectDay(day);
-    form.reset();
-  }
-  return <article className="milk-card milk-wide milk-lesson">
-    <span className="milk-kind">Registros introducidos</span><h3>Cuaderno de acontecimientos</h3>
-    <p>Registra lo que sucedió en el escenario seleccionado. Las observaciones con leche medida aparecen sobre la curva simulada como puntos independientes.</p>
-    <form className="milk-event-form" onSubmit={submit}>
-      <label>Día desde el parto<input name="day" type="number" min={-21} max={daysUntilCalving(scenario) + 21} defaultValue={90} required/></label>
-      <label>Tipo de acontecimiento<select name="type">{eventTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-      <label>Leche observada (L/día)<input name="measured" type="number" min={0} max={150} step=".1" placeholder="Opcional"/></label>
-      <label className="milk-event-note">Observación<input name="note" maxLength={180} placeholder="Describe lo observado"/></label>
-      <button className="milk-action" type="submit"><Plus size={16}/>Agregar al registro</button>
-    </form>
-    {records.length ? <ul className="milk-event-list">{[...records].sort((a,b) => a.day - b.day).map(item => <li key={item.id}>
-      <button type="button" onClick={() => selectDay(item.day)}><strong>Día {item.day} · {item.type}</strong>
-        <small>{calendarDate(scenario.calving, item.day)}{item.measuredMilk === null ? "" : " · " + formatValue(milkKilogramsToLiters(item.measuredMilk), 1) + " L/día"}</small>
-        {item.note && <span>{item.note}</span>}</button>
-      <button type="button" className="milk-icon" aria-label={"Quitar registro del día " + item.day + " (" + item.type + ")"} onClick={() => onRemove(item.id)}><Trash2 size={16}/></button>
-    </li>)}</ul> : <p className="milk-empty">Todavía no hay acontecimientos registrados en este escenario.</p>}
-    <details className="milk-explain"><summary>Cómo interpretar los cambios de salud</summary>
-      <p>Mastitis, cetosis, acidosis ruminal e hipocalcemia tienen causas y signos distintos. Los datos de leche, consumo y actividad ayudan a seguir cambios. Los tratamientos se guardan como observaciones: su efecto requiere datos y evaluación veterinaria.</p>
-    </details>
   </article>;
 }
 

@@ -4,11 +4,8 @@ export const metrics = {
   intake: { name: "Consumo de materia seca", unit: "kg MS/día", color: "#246a9b", decimals: 1 },
   weight: { name: "Peso corporal", unit: "kg", color: "#906922", decimals: 0 },
   condition: { name: "Condición corporal", unit: "puntos (1–5)", color: "#86589b", decimals: 2 },
-  energy: { name: "Energía aportada", unit: "Mcal/día", color: "#246a9b", decimals: 1 },
-  demand: { name: "Demanda de energía", unit: "Mcal/día", color: "#a75e25", decimals: 1 },
-  balance: { name: "Balance energético", unit: "Mcal/día", color: "#86589b", decimals: 1 },
   protein: { name: "Proteína cruda", unit: "kg/día", color: "#855494", decimals: 2 },
-  fiber: { name: "Fibra detergente neutro", unit: "kg/día", color: "#906922", decimals: 2 },
+  fiber: { name: "Fibra en detergente neutro", unit: "kg/día", color: "#906922", decimals: 2 },
   efficiency: { name: "Eficiencia alimenticia", unit: "kg leche/kg MS", color: "#14634c", decimals: 2 },
   cost: { name: "Costo diario de alimento", unit: "USD/día", color: "#92702c", decimals: 2 },
   costTotal: { name: "Costo acumulado de alimento", unit: "USD", color: "#92702c", decimals: 2 },
@@ -69,14 +66,12 @@ export function initialScenarios(): Scenario[] {
   return [
     { ...base },
     { ...base, id: "B", name: "Menor oferta de alimento", peak: 33, ration: reducedRation },
-    { ...base, id: "C", name: "Cambio de ración", peak: 33, changeDay: 75, response: 12, ration: reducedRation },
   ];
 }
 
 export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const milkDensity = 1.03;
 export const milkKilogramsToLiters = (kilograms: number) => kilograms / milkDensity;
-export const milkLitersToKilograms = (liters: number) => liters * milkDensity;
 
 export const formatValue = (value: number, digits = 0) =>
   value.toLocaleString("es-EC", { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -131,20 +126,16 @@ export function simulate(scenario: Scenario): Day[] {
       : .57 + .43 * (1 - Math.exp(-t / 29)) - .17 * clamp((age - 100) / 230, 0, 1);
     const intake = Math.min(feed.dm, scenario.initialWeight * .041 * feedCapacity);
     const rationFraction = feed.dm ? intake / feed.dm : 0;
-    const energy = feed.energy * rationFraction;
     const reserves = dry ? 0 : (1 - Math.exp(-t / 32)) * Math.exp(-Math.max(0, t - 65) / 100);
     const weight = scenario.initialWeight - .077 * scenario.initialWeight * reserves;
     const condition = clamp(scenario.initialCondition - .60 * reserves, 1, 5);
-    const pregnancyEnergy = day >= scenario.conception + 190 && day < nextCalving
-      ? .04 * (day - scenario.conception - 190) : 0;
-    const demand = .08 * weight ** .75 + .74 * milk + pregnancyEnergy;
     const cost = feed.price * rationFraction;
     if (day >= 0 && day < nextCalving) {
       total += milk;
       costTotal += cost;
     }
     return {
-      day, milk, total, intake, weight, condition, energy, demand, balance: energy - demand,
+      day, milk, total, intake, weight, condition,
       protein: feed.protein * rationFraction, fiber: feed.fiber * rationFraction,
       efficiency: intake ? milk / intake : 0,
       cost, costTotal, fatYield: milk * composition.fat / 100, proteinYield: milk * composition.protein / 100,
@@ -166,7 +157,3 @@ export function phaseName(day: number, scenario: Scenario) {
   if (day < dry * 2 / 3) return "Lactancia media";
   return "Lactancia tardía";
 }
-
-export const eventTypes = ["Cambio de alimentación", "Estrés térmico", "Cambio de ordeño", "Celo observado", "Inseminación", "Gestación confirmada", "Enfermedad", "Tratamiento registrado", "Secado", "Parto", "Otra observación"] as const;
-// Observed milk is stored in kilograms per day, including records created before volume display.
-export type MilkEvent = { id: string; scenario: string; day: number; type: typeof eventTypes[number]; note: string; measuredMilk: number | null };
